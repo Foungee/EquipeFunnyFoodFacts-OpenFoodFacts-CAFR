@@ -145,7 +145,11 @@ const titre = computed(() => {
               @change="store.basculerSelection(produit.id)"
             />
 
-            <div :class="['vignette', { sans: !produit.image || imagesCassees[produit.id] }]">
+            <router-link
+              :to="`/produit/${produit.id}`"
+              :class="['vignette', { sans: !produit.image || imagesCassees[produit.id] }]"
+              :aria-label="`Voir la fiche de ${produit.nom}`"
+            >
               <img
                 v-if="produit.image && !imagesCassees[produit.id]"
                 :src="produit.image"
@@ -154,12 +158,13 @@ const titre = computed(() => {
                 @error="imagesCassees[produit.id] = true"
               />
               <span v-else>Aucune image</span>
-            </div>
+            </router-link>
 
             <div class="infos">
               <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
               <h3>{{ produit.nom }}</h3>
               <p v-if="produit.details" class="details">{{ produit.details }}</p>
+            
               <span v-if="nomCategorie(produit.categorieCode)" class="etiquette">
                 {{ nomCategorie(produit.categorieCode) }}
               </span>
@@ -464,6 +469,14 @@ const titre = computed(() => {
   color: var(--texte-doux);
   font-size: 12px;
   text-align: center;
+}
+.vignette {
+  cursor: pointer;
+}
+
+.vignette:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
 }
 
 .vignette.sans {

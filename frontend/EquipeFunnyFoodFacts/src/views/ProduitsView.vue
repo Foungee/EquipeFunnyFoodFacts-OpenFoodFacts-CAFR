@@ -171,15 +171,17 @@ watch([unite, tri, ordre], chargerProduits)
 
       <div v-else class="grille-produits">
         <article v-for="produit in produitsFiltres" :key="produit.id" class="carte-produit">
-          <img
-            v-if="produit.image"
-            :src="produit.image"
-            :alt="produit.nom"
-            class="image-produit"
-            loading="lazy"
-            @error="produit.image = ''"
-          />
-          <div v-else class="image-produit image-absente">Image non disponible</div>
+            <RouterLink :to="`/produit/${produit.id}`" class="image-lien">
+            <img
+              v-if="produit.image"
+              :src="produit.image"
+              :alt="produit.nom"
+              class="image-produit"
+              loading="lazy"
+              @error="produit.image = ''"
+            />
+            <div v-else class="image-produit image-absente">Image non disponible</div>
+          </RouterLink>
 
           <div class="contenu-carte">
             <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
@@ -238,6 +240,11 @@ watch([unite, tri, ordre], chargerProduits)
   --bordure: #edd9cc;
   --texte-doux: #67594f;
   color: #29211d;
+}
+.image-lien {
+  display: block;
+  color: inherit;
+  text-decoration: none;
 }
 
 .hero {
