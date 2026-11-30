@@ -138,8 +138,8 @@ watch(recherche, chargerProduitAvecDebounce)
           </label>
         </div>
         <h2 id="titre-liste-produits">
-          {{ produitsFiltres.length }}
-          {{ produitsFiltres.length > 1 ? 'produits' : 'produit' }}
+          {{ produits.length }}
+          {{ produits.length > 1 ? 'produits' : 'produit' }}
           {{ recherche.trim() ? 'trouvé(s)' : 'disponible(s)' }}
         </h2>
         <button
@@ -152,7 +152,10 @@ watch(recherche, chargerProduitAvecDebounce)
         </button>
       </div>
 
-      <p v-if="chargement" role="status">Chargement...</p>
+      <div v-if="chargement" class="text-center py-5" role="status">
+        <div class="spinner-border" aria-hidden="true"></div>
+        <p class="mt-2">Chargement…</p>
+      </div>
 
       <div v-else-if="erreur" class="message" role="alert">
         <p>{{ erreur }}</p>
