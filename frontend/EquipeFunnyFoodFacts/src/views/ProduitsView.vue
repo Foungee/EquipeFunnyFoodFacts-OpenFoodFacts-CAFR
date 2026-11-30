@@ -83,6 +83,9 @@ function formaterNombre(valeur) {
   return Number(valeur).toLocaleString('fr-CA', { maximumFractionDigits: 2 })
 }
 
+const chargerProduitAvecDebounce = debounce(chargerProduits, 400)
+
+onBeforeUnmount(() => chargerProduitAvecDebounce.cancel())
 onMounted(chargerProduits)
 watch([unite, tri, ordre], chargerProduits)
 </script>
