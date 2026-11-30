@@ -88,6 +88,8 @@ const chargerProduitAvecDebounce = debounce(chargerProduits, 400)
 onBeforeUnmount(() => chargerProduitAvecDebounce.cancel())
 onMounted(chargerProduits)
 watch([unite, tri, ordre], chargerProduits)
+watch(recherche, chargerProduitAvecDebounce)
+
 </script>
 
 <template>
