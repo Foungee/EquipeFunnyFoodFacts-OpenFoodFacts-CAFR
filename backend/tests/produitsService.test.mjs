@@ -38,7 +38,7 @@ describe('trouverProduitParCategorie', () => {
 
   it('retourne null si aucun produit ne correspond', async () => {
     query.mockResolvedValue([])
-    expect(await trouverProduitsParCategorie('absent')).toBeNull()
+    expect(await trouverProduitsParCategorie('absent')).toEqual([])
   })
 
   it('propage une erreur si la base plante', async () => {
@@ -49,21 +49,25 @@ describe('trouverProduitParCategorie', () => {
 
 describe('getProductById', () => {
   it('appelle query avec la bonne requête et l\'id, et retourne le produit mappé', async () => {
-    
-    const mockProduits = [
-    { id: 1, nom: 'Pomme', categorie: 'fruits' },
-    { id: 2, nom: 'Lait', categorie: 'DAIRY' },
-    ]
-    
-    query.mockResolvedValue(mockProduits)
+    query.mockResolvedValue([{
+      nom: 'Pomme', marque: 'Brand', prix: 2.5,
+      categorie: 'fruits', nutriScore: 'b',
+      calories: 52, proteines: 0.3, sodium: 1,
+    }])
 
-    const resultat = await getAllProducts()
+    const resultat = await getProductById('ext-123')
 
     expect(query).toHaveBeenCalledTimes(1)
     expect(query).toHaveBeenCalledWith(
-      expect.stringContaining('FROM my_db.main.metadata'))
+      expect.stringContaining('FROM my_db.main.metadata'),
+      ['ext-123'],
+    )
 
-    expect(resultat).toEqual(mockProduits)
+    expect(resultat).toEqual({
+      nom: 'Pomme', marque: 'Brand', prix: 2.5,
+      categorie: 'fruits', nutriScore: 'b',
+      calories: 52, proteines: 0.3, sodium: 1,
+    })
   })
 
   it('retourne null si aucun produit ne correspond', async () => {
@@ -79,19 +83,31 @@ describe('getProductById', () => {
 
 describe('getAllProducts', ()=>{
 
-  it('appelle query avec la bonne requpete et retourne tous les produits', async () => {
-    
-  })
+  it('appelle query avec la bonne requete et retourne la liste de produits', async () => {
+  
+    const mockProduits = [
+    { id: 1, nom: 'Pomme', categorie: 'PRODUCE' },
+    { id: 2, nom: 'Lait', categorie: 'DAIRY' },
+    ]
 
+    query.mockResolvedValue(mockProduits)
+
+    const resultat = await getAllProducts()
+
+    expect(query).toHaveBeenCalledTimes(1)
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('FROM my_db.main.metadata'))
+    
+    expect(resultat).toEqual(mockProduits)
+    })
 
   it('retourne null si aucun produit ne correspond', async () => {
     query.mockResolvedValue([])
-    expect(await getAllProducts('absent')).toBeNull()
+    expect(await getAllProducts()).toEqual([])
   })
 
   it('propage une erreur si la base plante', async () => {
     query.mockRejectedValue(new Error('boom'))
     await expect(getAllProducts('x')).rejects.toThrow('boom')
   })
-
 })
