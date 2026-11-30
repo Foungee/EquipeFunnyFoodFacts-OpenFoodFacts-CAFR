@@ -45,6 +45,9 @@ async function chargerProduits() {
       ordre: ordre.value,
       limit: 200,
     })
+    if (recherche.value.trim()) {
+      params.set('recherche', recherche.value.trim())
+    }
     const reponse = await fetch(`${API_URL.replace(/\/$/, '')}/produits?${params}`, {
       signal: controleur.signal,
     })
