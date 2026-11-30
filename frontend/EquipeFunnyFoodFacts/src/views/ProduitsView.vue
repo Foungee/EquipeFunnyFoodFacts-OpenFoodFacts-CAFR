@@ -1,7 +1,8 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { API_URL } from '../config'
+import debounce from 'lodash.debounce'
 
 const produits = ref([])
 const recherche = ref('')
@@ -75,17 +76,6 @@ async function chargerProduits() {
     chargement.value = false
   }
 }
-
-const produitsFiltres = computed(() => {
-  const terme = recherche.value.trim().toLocaleLowerCase('fr')
-  if (!terme) return produits.value
-
-  return produits.value.filter((produit) =>
-    [produit.nom, produit.marque, produit.categorie, produit.details].some((valeur) =>
-      valeur.toLocaleLowerCase('fr').includes(terme),
-    ),
-  )
-})
 
 // Formate un nombre avec au plus 2 décimales, au format français (virgule)
 function formaterNombre(valeur) {
