@@ -77,15 +77,17 @@ onMounted(chargerProduits)
         class="col-12 col-sm-6 col-lg-3"
       >
         <div class="carte-recommandation">
-          <img
-            v-if="produit.image"
-            :src="produit.image"
-            :alt="produit.nom || 'Produit'"
-            loading="lazy"
-            @error="produit.image = ''"
-          />
+          <RouterLink :to="`/produit/${produit.id}`" class="image-lien">
+            <img
+              v-if="produit.image"
+              :src="produit.image"
+              :alt="produit.nom || 'Produit'"
+              loading="lazy"
+              @error="produit.image = ''"
+            />
 
-          <div v-else class="image-absente">Image non disponible</div>
+            <div v-else class="image-absente">Image non disponible</div>
+          </RouterLink>
 
           <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
           <h3>{{ produit.nom || 'Nom non renseigné' }}</h3>
@@ -114,7 +116,11 @@ onMounted(chargerProduits)
   border-radius: 12px;
   background: white;
 }
-
+.image-lien {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
 img,
 .image-absente {
   width: 100%;
