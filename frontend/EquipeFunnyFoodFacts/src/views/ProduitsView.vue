@@ -172,7 +172,7 @@ watch(recherche, chargerProduitAvecDebounce)
 
       <div v-else class="grille-produits">
         <RouterLink
-          v-for="produit in produitsFiltres"
+          v-for="produit in produits"
           :key="produit.id"
           :to="`/produit/${produit.id}`"
           class="carte-produit"
@@ -194,8 +194,9 @@ watch(recherche, chargerProduitAvecDebounce)
             <p v-if="produit.details" class="detail">{{ produit.details }}</p>
 
             <p class="detail">
-              Pour 100 {{ produit.unite }} : sodium {{ formaterNombre(produit.sodium ?? '—') }} mg · calories
-              {{ formaterNombre(produit.calories ?? '—') }} kcal · protéines {{ formaterNombre(produit.proteines ?? '—') }} g
+              Pour 100 {{ produit.unite }} : sodium {{ formaterNombre(produit.sodium) }} mg ·
+              calories {{ formaterNombre(produit.calories) }} kcal · protéines
+              {{ formaterNombre(produit.proteines) }} g
             </p>
             <div class="badges">
               <span
