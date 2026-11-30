@@ -76,26 +76,20 @@ onMounted(chargerProduits)
         :key="produit.id"
         class="col-12 col-sm-6 col-lg-3"
       >
-        <div class="carte-recommandation">
-          <RouterLink :to="`/produit/${produit.id}`" class="image-lien">
-            <img
-              v-if="produit.image"
-              :src="produit.image"
-              :alt="produit.nom || 'Produit'"
-              loading="lazy"
-              @error="produit.image = ''"
-            />
+        <RouterLink :to="`/produit/${produit.id}`" class="carte-recommandation">
+          <img
+            v-if="produit.image"
+            :src="produit.image"
+            :alt="produit.nom || 'Produit'"
+            loading="lazy"
+            @error="produit.image = ''"
+          />
 
-            <div v-else class="image-absente">Image non disponible</div>
-          </RouterLink>
+          <div v-else class="image-absente">Image non disponible</div>
 
           <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
           <h3>{{ produit.nom || 'Nom non renseigné' }}</h3>
-
-          <RouterLink :to="`/produit/${produit.id}`">
-            Voir la fiche 
-          </RouterLink>
-        </div>
+        </RouterLink>
       </article>
     </div>
   </section>

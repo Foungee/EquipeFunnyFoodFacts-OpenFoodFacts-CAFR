@@ -170,18 +170,21 @@ watch([unite, tri, ordre], chargerProduits)
       </p>
 
       <div v-else class="grille-produits">
-        <article v-for="produit in produitsFiltres" :key="produit.id" class="carte-produit">
-            <RouterLink :to="`/produit/${produit.id}`" class="image-lien">
-            <img
-              v-if="produit.image"
-              :src="produit.image"
-              :alt="produit.nom"
-              class="image-produit"
-              loading="lazy"
-              @error="produit.image = ''"
-            />
-            <div v-else class="image-produit image-absente">Image non disponible</div>
-          </RouterLink>
+        <RouterLink
+          v-for="produit in produitsFiltres"
+          :key="produit.id"
+          :to="`/produit/${produit.id}`"
+          class="carte-produit"
+        >
+          <img
+            v-if="produit.image"
+            :src="produit.image"
+            :alt="produit.nom"
+            class="image-produit"
+            loading="lazy"
+            @error="produit.image = ''"
+          />
+          <div v-else class="image-produit image-absente">Image non disponible</div>
 
           <div class="contenu-carte">
             <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
@@ -204,12 +207,8 @@ watch([unite, tri, ordre], chargerProduits)
                 NOVA {{ produit.nova }}
               </span>
             </div>
-
-            <RouterLink class="lien-fiche" :to="`/produit/${produit.id}`">
-              Voir la fiche du produit →
-            </RouterLink>
           </div>
-        </article>
+        </RouterLink>
       </div>
     </section>
   </main>
