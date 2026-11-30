@@ -4,11 +4,11 @@ vi.mock('../controllers/dbController.mjs', () => ({
   query: vi.fn(),
 }))
 
-import { getProductById, trouverProduitsParCategorie, getAllProducts } from '../services/produitsService.mjs'
+import { getProductById, trouverProduitsParCategorie, getAllProducts, countProductByCategorie } from '../services/produitsService.mjs'
 import { query } from '../controllers/dbController.mjs'
 
 beforeEach(() => {
-  vi.clearAllMocks()
+  vi.resetAllMocks()
 })
 
 describe('trouverProduitParCategorie', () => {
@@ -108,6 +108,38 @@ describe('getAllProducts', ()=>{
 
   it('propage une erreur si la base plante', async () => {
     query.mockRejectedValue(new Error('boom'))
-    await expect(getAllProducts('x')).rejects.toThrow('boom')
+    await expect(getAllProducts()).rejects.toThrow('boom')
   })
+})
+
+describe('countProductsByCategorie', ()=>{
+
+  it('appelle la fonction et retourne le nombre par catégorie', async () => {
+    const mockProduits = [
+      {	code :	"ALCOHOLIC_BEVERAGES", nombre:	"10"},
+      {	code :	"BAKERY", nombre:	"68"}
+    ]
+
+    query.mockResolvedValue(mockProduits)
+
+    const resultat = await countProductByCategorie()
+
+    expect(query).toHaveBeenCalledTimes(1)
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('GROUP BY s.taxonomy'))
+
+    expect(resultat).toEqual(mockProduits)
+  })
+
+
+ it('retourne null si il n\'y a pas de produits', async () => {
+    query.mockResolvedValue([])
+    expect(await countProductByCategorie()).toEqual([])
+  })
+
+  it('propage une erreur si la base plante', async () => {
+    query.mockRejectedValue(new Error('boom'))
+    await expect(countProductByCategorie()).rejects.toThrow('boom')
+  })
+
 })
