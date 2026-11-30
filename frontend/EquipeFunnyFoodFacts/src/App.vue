@@ -18,7 +18,7 @@ import { RouterLink, RouterView } from 'vue-router'
           Contribuer
         </a>
           
-          <RouterLink to="/resultat">Comparateur</RouterLink>
+          <RouterLink to="/comparer">Comparateur</RouterLink>
         <a href="https://ca.openfoodfacts.org/data" target="_blank" rel="noopener noreferrer">
           Données ouvertes
         </a>

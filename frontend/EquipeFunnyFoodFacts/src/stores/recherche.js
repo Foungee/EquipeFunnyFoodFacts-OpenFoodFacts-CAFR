@@ -6,7 +6,7 @@ import {
   filtrerProduits, listerMarques, trierProduits,
 } from '../utils/produits'
 
-const LIMITE_PRODUITS = 500
+const LIMITE_PRODUITS = 100000
 
 export const useRechercheStore = defineStore('recherche', () => {
   const requete = ref('')
