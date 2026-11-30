@@ -56,7 +56,7 @@ async function chargerProduits() {
       unite: unite.value,
       tri: tri.value,
       ordre: ordre.value,
-      limit: 1000,
+      limit: 100000,
     })
     if (recherche.value.trim()) {
       params.set('recherche', recherche.value.trim())
