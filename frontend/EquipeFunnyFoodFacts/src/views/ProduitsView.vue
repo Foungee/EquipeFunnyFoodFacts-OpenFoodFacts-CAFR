@@ -134,8 +134,8 @@ watch([unite, tri, ordre], chargerProduits)
           <label>
             Ordre
             <select v-model="ordre">
-              <option value="asc">A-Z</option>
-              <option value="desc">Z-A</option>
+              <option value="asc">↑ Croissant</option>
+              <option value="desc">↓ Décroissant</option>
             </select>
           </label>
         </div>
