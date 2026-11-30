@@ -1,7 +1,8 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { API_URL } from '../config'
+import debounce from 'lodash.debounce'
 
 const produits = ref([])
 const recherche = ref('')
@@ -45,6 +46,9 @@ async function chargerProduits() {
       ordre: ordre.value,
       limit: 200,
     })
+    if (recherche.value.trim()) {
+      params.set('recherche', recherche.value.trim())
+    }
     const reponse = await fetch(`${API_URL.replace(/\/$/, '')}/produits?${params}`, {
       signal: controleur.signal,
     })
@@ -73,25 +77,19 @@ async function chargerProduits() {
   }
 }
 
-const produitsFiltres = computed(() => {
-  const terme = recherche.value.trim().toLocaleLowerCase('fr')
-  if (!terme) return produits.value
-
-  return produits.value.filter((produit) =>
-    [produit.nom, produit.marque, produit.categorie, produit.details].some((valeur) =>
-      valeur.toLocaleLowerCase('fr').includes(terme),
-    ),
-  )
-})
-
 // Formate un nombre avec au plus 2 décimales, au format français (virgule)
 function formaterNombre(valeur) {
   if (valeur == null) return '—'
   return Number(valeur).toLocaleString('fr-CA', { maximumFractionDigits: 2 })
 }
 
+const chargerProduitAvecDebounce = debounce(chargerProduits, 400)
+
+onBeforeUnmount(() => chargerProduitAvecDebounce.cancel())
 onMounted(chargerProduits)
 watch([unite, tri, ordre], chargerProduits)
+watch(recherche, chargerProduitAvecDebounce)
+
 </script>
 
 <template>
@@ -140,8 +138,8 @@ watch([unite, tri, ordre], chargerProduits)
           </label>
         </div>
         <h2 id="titre-liste-produits">
-          {{ produitsFiltres.length }}
-          {{ produitsFiltres.length > 1 ? 'produits' : 'produit' }}
+          {{ produits.length }}
+          {{ produits.length > 1 ? 'produits' : 'produit' }}
           {{ recherche.trim() ? 'trouvé(s)' : 'disponible(s)' }}
         </h2>
         <button
@@ -154,24 +152,27 @@ watch([unite, tri, ordre], chargerProduits)
         </button>
       </div>
 
-      <p v-if="chargement" role="status">Chargement...</p>
+      <div v-if="chargement" class="text-center py-5" role="status">
+        <div class="spinner-border" aria-hidden="true"></div>
+        <p class="mt-2">Chargement…</p>
+      </div>
 
       <div v-else-if="erreur" class="message" role="alert">
         <p>{{ erreur }}</p>
         <button type="button" class="bouton-principal" @click="chargerProduits">Réessayer</button>
       </div>
 
+      <p v-else-if="!produits.length && recherche.trim()" class="message">
+        Aucun produit ne correspond à « {{ recherche }} ».
+      </p>
+
       <p v-else-if="!produits.length" class="message">
         Aucun produit n'est disponible pour le moment.
       </p>
 
-      <p v-else-if="!produitsFiltres.length" class="message">
-        Aucun produit ne correspond à « {{ recherche }} ».
-      </p>
-
       <div v-else class="grille-produits">
         <RouterLink
-          v-for="produit in produitsFiltres"
+          v-for="produit in produits"
           :key="produit.id"
           :to="`/produit/${produit.id}`"
           class="carte-produit"
@@ -193,8 +194,9 @@ watch([unite, tri, ordre], chargerProduits)
             <p v-if="produit.details" class="detail">{{ produit.details }}</p>
 
             <p class="detail">
-              Pour 100 {{ produit.unite }} : sodium {{ formaterNombre(produit.sodium ?? '—') }} mg · calories
-              {{ formaterNombre(produit.calories ?? '—') }} kcal · protéines {{ formaterNombre(produit.proteines ?? '—') }} g
+              Pour 100 {{ produit.unite }} : sodium {{ formaterNombre(produit.sodium) }} mg ·
+              calories {{ formaterNombre(produit.calories) }} kcal · protéines
+              {{ formaterNombre(produit.proteines) }} g
             </p>
             <div class="badges">
               <span
