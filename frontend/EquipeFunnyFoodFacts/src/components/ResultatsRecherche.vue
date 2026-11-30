@@ -145,46 +145,41 @@ const titre = computed(() => {
               @change="store.basculerSelection(produit.id)"
             />
 
-            <router-link
-              :to="`/produit/${produit.id}`"
-              :class="['vignette', { sans: !produit.image || imagesCassees[produit.id] }]"
-              :aria-label="`Voir la fiche de ${produit.nom}`"
-            >
-              <img
-                v-if="produit.image && !imagesCassees[produit.id]"
-                :src="produit.image"
-                :alt="produit.nom"
-                loading="lazy"
-                @error="imagesCassees[produit.id] = true"
-              />
-              <span v-else>Aucune image</span>
-            </router-link>
+            <router-link :to="`/produit/${produit.id}`" class="carte-lien" :aria-label="`Voir la fiche de ${produit.nom}`">
+              <div :class="['vignette', { sans: !produit.image || imagesCassees[produit.id] }]">
+                <img
+                  v-if="produit.image && !imagesCassees[produit.id]"
+                  :src="produit.image"
+                  :alt="produit.nom"
+                  loading="lazy"
+                  @error="imagesCassees[produit.id] = true"
+                />
+                <span v-else>Aucune image</span>
+              </div>
 
-            <div class="infos">
-              <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
-              <h3>{{ produit.nom }}</h3>
-              <p v-if="produit.details" class="details">{{ produit.details }}</p>
-            
-              <span v-if="nomCategorie(produit.categorieCode)" class="etiquette">
-                {{ nomCategorie(produit.categorieCode) }}
-              </span>
-            </div>
+              <div class="infos">
+                <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
+                <h3>{{ produit.nom }}</h3>
+                <p v-if="produit.details" class="details">{{ produit.details }}</p>
 
-            <div class="indicateurs">
-              <div class="indic">
-                <span :class="['score', 'nutri-' + (produit.nutriScore || 'inconnu')]">
-                  {{ produit.nutriScore || '?' }}
+                <span v-if="nomCategorie(produit.categorieCode)" class="etiquette">
+                  {{ nomCategorie(produit.categorieCode) }}
                 </span>
-                <small>Nutri-Score</small>
               </div>
-              <div class="indic">
-                <span class="nova">{{ produit.nova || '–' }}</span>
-                <small>NOVA</small>
+
+              <div class="indicateurs">
+                <div class="indic">
+                  <span :class="['score', 'nutri-' + (produit.nutriScore || 'inconnu')]">
+                    {{ produit.nutriScore || '?' }}
+                  </span>
+                  <small>Nutri-Score</small>
+                </div>
+                <div class="indic">
+                  <span class="nova">{{ produit.nova || '–' }}</span>
+                  <small>NOVA</small>
+                </div>
               </div>
-              <router-link :to="`/produit/${produit.id}`" class="voir" :aria-label="`Voir la fiche de ${produit.nom}`" >
-                Voir
-              </router-link>
-            </div>
+            </router-link>
           </li>
         </ul>
 
@@ -456,6 +451,21 @@ const titre = computed(() => {
   accent-color: var(--brun);
 }
 
+.carte-lien {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 18px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.carte-lien:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+}
+
 .vignette {
   display: flex;
   flex-shrink: 0;
@@ -469,14 +479,6 @@ const titre = computed(() => {
   color: var(--texte-doux);
   font-size: 12px;
   text-align: center;
-}
-.vignette {
-  cursor: pointer;
-}
-
-.vignette:focus-visible {
-  outline: 3px solid var(--orange);
-  outline-offset: 2px;
 }
 
 .vignette.sans {
@@ -531,7 +533,7 @@ const titre = computed(() => {
   white-space: nowrap;
 }
 
-/* ---------- Nutri-Score, NOVA, bouton Voir ---------- */
+/* ---------- Nutri-Score, NOVA ---------- */
 .indicateurs {
   display: flex;
   flex-shrink: 0;
@@ -581,18 +583,6 @@ const titre = computed(() => {
   background: white;
   color: var(--brun);
 }
-
-.voir {
-  padding: 11px 18px;
-  border: 1px solid var(--bordure-forte);
-  border-radius: 10px;
-  background: white;
-  color: var(--brun-clair);
-  font-weight: bold;
-  text-decoration: none;
-}
-
-.voir:hover { background: var(--creme); }
 
 /* --Messages (vide, erreur, chargement)--- */
 .vide {
@@ -700,7 +690,7 @@ a:focus-visible {
   .resultats-header h2 { font-size: 22px; }
 
   .ligne { flex-wrap: wrap; }
-  .infos { flex-basis: calc(100% - 180px); }
+  .carte-lien { flex-basis: calc(100% - 38px); }
 
   .indicateurs {
     width: 100%;
