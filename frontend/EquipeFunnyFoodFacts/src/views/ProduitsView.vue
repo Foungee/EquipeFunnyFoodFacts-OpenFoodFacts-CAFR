@@ -162,12 +162,12 @@ watch(recherche, chargerProduitAvecDebounce)
         <button type="button" class="bouton-principal" @click="chargerProduits">Réessayer</button>
       </div>
 
-      <p v-else-if="!produits.length" class="message">
-        Aucun produit n'est disponible pour le moment.
+      <p v-else-if="!produits.length && recherche.trim()" class="message">
+        Aucun produit ne correspond à « {{ recherche }} ».
       </p>
 
-      <p v-else-if="!produitsFiltres.length" class="message">
-        Aucun produit ne correspond à « {{ recherche }} ».
+      <p v-else-if="!produits.length" class="message">
+        Aucun produit n'est disponible pour le moment.
       </p>
 
       <div v-else class="grille-produits">
