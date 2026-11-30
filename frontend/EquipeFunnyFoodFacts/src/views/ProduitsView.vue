@@ -1,6 +1,7 @@
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
+import debounce from 'lodash.debounce'
 import { API_URL, MAX_COMPARAISON } from '../config'
 import { CATEGORIES, compter, nomCategorie } from '../utils/produits'
 import { useRechercheStore } from '../stores/recherche'
@@ -57,6 +58,9 @@ async function chargerProduits() {
       ordre: ordre.value,
       limit: 1000,
     })
+    if (recherche.value.trim()) {
+      params.set('recherche', recherche.value.trim())
+    }
     const reponse = await fetch(`${API_URL.replace(/\/$/, '')}/produits?${params}`, {
       signal: controleur.signal,
     })
@@ -127,24 +131,23 @@ function effacerFiltres() {
   filtreMarques.value = []
 }
 
-const produitsFiltres = computed(() => {
-  const terme = recherche.value.trim().toLocaleLowerCase('fr')
-
-  return produits.value.filter((produit) => {
-    const correspondTerme = !terme || [produit.nom, produit.marque, produit.categorie, produit.details].some(
-      (valeur) => valeur.toLocaleLowerCase('fr').includes(terme),
-    )
+const produitsFiltres = computed(() =>
+  produits.value.filter((produit) => {
     const correspondNutri = !filtreNutriScore.value || produit.nutriScore === filtreNutriScore.value
     const correspondNova = !filtreNova.value || produit.nova === filtreNova.value
     const correspondCategorie = !filtreCategories.value.length || filtreCategories.value.includes(produit.categorie)
     const correspondMarque = !filtreMarques.value.length || filtreMarques.value.includes(produit.marque)
 
-    return correspondTerme && correspondNutri && correspondNova && correspondCategorie && correspondMarque
-  })
-})
+    return correspondNutri && correspondNova && correspondCategorie && correspondMarque
+  }),
+)
+
+const chargerProduitAvecDebounce = debounce(chargerProduits, 400)
+onBeforeUnmount(() => chargerProduitAvecDebounce.cancel())
 
 onMounted(chargerProduits)
 watch([unite, tri, ordre], chargerProduits)
+watch(recherche, chargerProduitAvecDebounce)
 </script>
 
 <template>
