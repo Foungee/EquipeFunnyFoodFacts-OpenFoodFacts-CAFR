@@ -4,12 +4,23 @@ vi.mock('../controllers/dbController.mjs', () => ({
   query: vi.fn(),
 }))
 
-import { getProductById, trouverProduitsParCategorie, getAllProducts, countProductByCategorie } from '../services/produitsService.mjs'
+import { 
+  getProductById, 
+  trouverProduitsParCategorie, 
+  getAllProducts, 
+  countProductByCategorie, 
+  trouverProduits } 
+  from '../services/produitsService.mjs'
 import { query } from '../controllers/dbController.mjs'
 
 beforeEach(() => {
   vi.resetAllMocks()
 })
+
+function paramsBienIndexes(requete, params) {
+  const refs = [...requete.matchAll(/\$(\d+)/g)].map((m) => Number(m[1]))
+  return refs.every((n, i) => n === i + 1) && refs.length === params.length
+}
 
 describe('trouverProduitParCategorie', () => {
 
@@ -142,4 +153,58 @@ describe('countProductsByCategorie', ()=>{
     await expect(countProductByCategorie()).rejects.toThrow('boom')
   })
 
+})
+
+describe('trouverProduits', ()=>{
+  it('défauts : pas de filtre, tri titre ASC, LIMIT 15', async () => {
+    query.mockResolvedValue([])
+    await trouverProduits({})
+
+    const [requete, params] = query.mock.calls[0]
+    expect(requete).toContain('WHERE 1=1')
+    expect(requete).toContain('ORDER BY m.title ASC NULLS LAST')
+    expect(requete).toMatch(/LIMIT \$\d+$/)
+    expect(params.length).toBe(1)
+    expect(params[0]).toBe(15)
+  })
+
+   it('recherche → ILIKE avec %...% et param indexé', async () => {
+    query.mockResolvedValue([])
+    await trouverProduits({ recherche: 'nutella' })
+
+    const [requete, params] = query.mock.calls[0]
+    expect(requete).toContain(`AND m.title ILIKE $1`)
+    expect(params[0]).toBe('%nutella%')
+    expect(paramsBienIndexes(requete, params)).toBe(true)
+  })
+
+  it('combinaison recherche + nutriScore + categorie → ordre des $n cohérent', async () => {
+    query.mockResolvedValue([])
+    await trouverProduits({ recherche: 'x', nutriScore: 'b', categorie: 'fruits' })
+
+    const [requete, params] = query.mock.calls[0]
+    expect(requete).toContain('ILIKE $1')
+    expect(requete).toContain('s.nutri_score_status = $2')
+    expect(requete).toContain('s.taxonomy = $3')
+    expect(paramsBienIndexes(requete, params)).toBe(true)
+  })
+
+it('unité : g par défaut, ml quand demandé — bonnes colonnes nutriments', async () => {
+  query.mockResolvedValue([])
+  await trouverProduits({}) 
+  const [requeteG] = query.mock.calls[0]
+
+  query.mockClear()
+  query.mockResolvedValue([])
+  await trouverProduits({ unite: 'ml' })
+  const [requeteMl] = query.mock.calls[0]
+
+  expect(requeteG).toContain('n.sodium_mg_per_100g')
+  expect(requeteG).toContain("'g' AS unite")
+  expect(requeteG).toContain('AND n.calories_per_100g IS NOT NULL')
+
+  expect(requeteMl).toContain('n.sodium_mg_per_100ml')
+  expect(requeteMl).toContain("'ml' AS unite")
+  expect(requeteMl).toContain('AND n.calories_per_100ml IS NOT NULL')
+})
 })
