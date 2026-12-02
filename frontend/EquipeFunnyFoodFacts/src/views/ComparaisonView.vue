@@ -3,7 +3,7 @@ import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ComparaisonProduits from '../components/ComparaisonProduits.vue'
 import { lireCodes } from '../utils/comparaison'
-import { useComparateurStore } from '../stores/comparateur'
+import { useComparateurStore } from '../plugins/comparaison/stores/comparateur'
 
 const route = useRoute()
 const router = useRouter()
