@@ -1,5 +1,6 @@
 <script setup>
 import { RouterLink, RouterView } from 'vue-router'
+import { estPluginActif } from './plugins/gestionnaire'
 </script>
 
 <template>
@@ -17,11 +18,15 @@ import { RouterLink, RouterView } from 'vue-router'
         <a href="https://ca.openfoodfacts.org/contribute" target="_blank" rel="noopener noreferrer">
           Contribuer
         </a>
-          
+
           <RouterLink to="/resultat">Comparateur</RouterLink>
         <a href="https://ca.openfoodfacts.org/data" target="_blank" rel="noopener noreferrer">
           Données ouvertes
         </a>
+        <RouterLink v-if="estPluginActif('comparaison')" to="/comparer">
+  plugin Comparaison
+</RouterLink>
+<RouterLink to="/plugins">Gérer les fonctionnalités</RouterLink>
       </nav>
 
       <span class="region">🇨🇦 Québec, Canada · FR</span>
@@ -46,13 +51,13 @@ import { RouterLink, RouterView } from 'vue-router'
 }
 
 .header-content {
-  max-width: 1160px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 17px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 16px;
 }
 
 .brand {
@@ -100,9 +105,10 @@ import { RouterLink, RouterView } from 'vue-router'
 
 nav {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 24px;
+  gap: 18px;
+  white-space: nowrap;
 }
 
 nav a:hover,

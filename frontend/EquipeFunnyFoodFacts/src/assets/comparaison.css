@@ -1,0 +1,41 @@
+/* Styles partagés par les plugins de la comparaison. */
+.non-renseigne {
+  color: var(--texte-doux);
+  font-style: italic;
+}
+
+.note {
+  margin: 12px 0 0;
+  color: var(--texte-doux);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.cartes-infos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.carte-info {
+  padding: 20px;
+  border: 1px solid var(--bordure);
+  border-radius: 18px;
+  background: white;
+}
+
+.carte-info h3 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.carte-info p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.liste-allergenes {
+  color: var(--brun);
+  font-weight: bold;
+}
