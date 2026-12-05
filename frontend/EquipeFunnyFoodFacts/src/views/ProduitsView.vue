@@ -1,12 +1,16 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { API_URL } from '../config'
+import debounce from 'lodash.debounce'
 
 const produits = ref([])
 const recherche = ref('')
 const chargement = ref(false)
 const erreur = ref('')
+const unite = ref('g')
+const tri = ref('az')
+const ordre = ref('asc')
 
 function normaliserProduits(liste) {
   return liste
@@ -14,15 +18,17 @@ function normaliserProduits(liste) {
     .map((produit) => ({
       id: String(produit.id),
       nom:
-        typeof produit.nom === 'string' && produit.nom.trim()
-          ? produit.nom
-          : 'Nom non renseigné',
+        typeof produit.nom === 'string' && produit.nom.trim() ? produit.nom : 'Nom non renseigné',
       marque: typeof produit.marque === 'string' ? produit.marque : '',
       image: typeof produit.image === 'string' ? produit.image : '',
       details: typeof produit.details === 'string' ? produit.details : '',
       categorie: typeof produit.categorie === 'string' ? produit.categorie : '',
       nutriScore: String(produit.nutriScore ?? produit.nutriscore ?? '').toUpperCase(),
       nova: produit.nova ?? null,
+      unite: produit.unite === 'ml' ? 'ml' : 'g',
+      sodium: produit.sodium ?? null,
+      calories: produit.calories ?? null,
+      proteines: produit.proteines ?? null,
     }))
 }
 
@@ -34,8 +40,16 @@ async function chargerProduits() {
   const delai = setTimeout(() => controleur.abort(), 20000)
 
   try {
-    // Aucun paramètre limit : la page demande tous les produits disponibles.
-    const reponse = await fetch(`${API_URL.replace(/\/$/, '')}/produits`, {
+    const params = new URLSearchParams({
+      unite: unite.value,
+      tri: tri.value,
+      ordre: ordre.value,
+      limit: 200,
+    })
+    if (recherche.value.trim()) {
+      params.set('recherche', recherche.value.trim())
+    }
+    const reponse = await fetch(`${API_URL.replace(/\/$/, '')}/produits?${params}`, {
       signal: controleur.signal,
     })
 
@@ -53,26 +67,29 @@ async function chargerProduits() {
     produits.value = normaliserProduits(donnees)
   } catch (e) {
     console.error('Chargement des produits :', e)
-    erreur.value = e.name === 'AbortError'
-      ? 'Le serveur met trop de temps à répondre. Réessayez.'
-      : 'Impossible de charger les produits. Vérifiez la connexion au serveur, puis réessayez.'
+    erreur.value =
+      e.name === 'AbortError'
+        ? 'Le serveur met trop de temps à répondre. Réessayez.'
+        : 'Impossible de charger les produits. Vérifiez la connexion au serveur, puis réessayez.'
   } finally {
     clearTimeout(delai)
     chargement.value = false
   }
 }
 
-const produitsFiltres = computed(() => {
-  const terme = recherche.value.trim().toLocaleLowerCase('fr')
-  if (!terme) return produits.value
+// Formate un nombre avec au plus 2 décimales, au format français (virgule)
+function formaterNombre(valeur) {
+  if (valeur == null) return '—'
+  return Number(valeur).toLocaleString('fr-CA', { maximumFractionDigits: 2 })
+}
 
-  return produits.value.filter((produit) =>
-    [produit.nom, produit.marque, produit.categorie, produit.details]
-      .some((valeur) => valeur.toLocaleLowerCase('fr').includes(terme)),
-  )
-})
+const chargerProduitAvecDebounce = debounce(chargerProduits, 400)
 
+onBeforeUnmount(() => chargerProduitAvecDebounce.cancel())
 onMounted(chargerProduits)
+watch([unite, tri, ordre], chargerProduits)
+watch(recherche, chargerProduitAvecDebounce)
+
 </script>
 
 <template>
@@ -94,33 +111,72 @@ onMounted(chargerProduits)
 
     <section class="container py-5" aria-labelledby="titre-liste-produits">
       <div class="entete-liste">
+        <div class="controles-tri">
+          <label>
+            Unité
+            <select v-model="unite">
+              <option value="g">Pour 100 g</option>
+              <option value="ml">Pour 100 ml</option>
+            </select>
+          </label>
+          <label>
+            Trier par
+            <select v-model="tri">
+              <option value="az">Nom (A-Z)</option>
+              <option value="marque">Marque</option>
+              <option value="sodium">Sodium</option>
+              <option value="calories">Calories</option>
+              <option value="proteines">Protéines</option>
+            </select>
+          </label>
+          <label>
+            Ordre
+            <select v-model="ordre">
+              <option value="asc">↑ Croissant</option>
+              <option value="desc">↓ Décroissant</option>
+            </select>
+          </label>
+        </div>
         <h2 id="titre-liste-produits">
-          {{ produitsFiltres.length }}
-          {{ produitsFiltres.length > 1 ? 'produits' : 'produit' }}
+          {{ produits.length }}
+          {{ produits.length > 1 ? 'produits' : 'produit' }}
           {{ recherche.trim() ? 'trouvé(s)' : 'disponible(s)' }}
         </h2>
-        <button type="button" class="bouton-secondaire" :disabled="chargement" @click="chargerProduits">
+        <button
+          type="button"
+          class="bouton-secondaire"
+          :disabled="chargement"
+          @click="chargerProduits"
+        >
           {{ chargement ? 'Chargement…' : 'Actualiser' }}
         </button>
       </div>
 
-      <p v-if="chargement" role="status">Chargement de tous les produits…</p>
+      <div v-if="chargement" class="text-center py-5" role="status">
+        <div class="spinner-border" aria-hidden="true"></div>
+        <p class="mt-2">Chargement…</p>
+      </div>
 
       <div v-else-if="erreur" class="message" role="alert">
         <p>{{ erreur }}</p>
         <button type="button" class="bouton-principal" @click="chargerProduits">Réessayer</button>
       </div>
 
+      <p v-else-if="!produits.length && recherche.trim()" class="message">
+        Aucun produit ne correspond à « {{ recherche }} ».
+      </p>
+
       <p v-else-if="!produits.length" class="message">
         Aucun produit n'est disponible pour le moment.
       </p>
 
-      <p v-else-if="!produitsFiltres.length" class="message">
-        Aucun produit ne correspond à « {{ recherche }} ».
-      </p>
-
       <div v-else class="grille-produits">
-        <article v-for="produit in produitsFiltres" :key="produit.id" class="carte-produit">
+        <RouterLink
+          v-for="produit in produits"
+          :key="produit.id"
+          :to="`/produit/${produit.id}`"
+          class="carte-produit"
+        >
           <img
             v-if="produit.image"
             :src="produit.image"
@@ -137,26 +193,46 @@ onMounted(chargerProduits)
             <p v-if="produit.categorie" class="detail">Catégorie : {{ produit.categorie }}</p>
             <p v-if="produit.details" class="detail">{{ produit.details }}</p>
 
+            <p class="detail">
+              Pour 100 {{ produit.unite }} : sodium {{ formaterNombre(produit.sodium) }} mg ·
+              calories {{ formaterNombre(produit.calories) }} kcal · protéines
+              {{ formaterNombre(produit.proteines) }} g
+            </p>
             <div class="badges">
-              <span v-if="'ABCDE'.includes(produit.nutriScore) && produit.nutriScore.length === 1" class="badge-nutri">
+              <span
+                v-if="'ABCDE'.includes(produit.nutriScore) && produit.nutriScore.length === 1"
+                class="badge-nutri"
+              >
                 Nutri-Score {{ produit.nutriScore }}
               </span>
               <span v-if="produit.nova != null && produit.nova !== ''" class="badge-nova">
                 NOVA {{ produit.nova }}
               </span>
             </div>
-
-            <RouterLink class="lien-fiche" :to="`/produit/${produit.id}`">
-              Voir la fiche du produit →
-            </RouterLink>
           </div>
-        </article>
+        </RouterLink>
       </div>
     </section>
   </main>
 </template>
 
 <style scoped>
+.controles-tri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.controles-tri select {
+  display: block;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px solid #dabca9;
+  border-radius: 10px;
+  background: white;
+  font: inherit;
+}
+
 .page-produits {
   --orange: #f58220;
   --brun: #532509;
@@ -165,6 +241,11 @@ onMounted(chargerProduits)
   --bordure: #edd9cc;
   --texte-doux: #67594f;
   color: #29211d;
+}
+.image-lien {
+  display: block;
+  color: inherit;
+  text-decoration: none;
 }
 
 .hero {
@@ -219,7 +300,9 @@ onMounted(chargerProduits)
   border: 1px solid var(--bordure);
   border-radius: 20px;
   background: white;
-  transition: box-shadow 0.15s, transform 0.15s;
+  transition:
+    box-shadow 0.15s,
+    transform 0.15s;
 }
 
 .carte-produit:hover {

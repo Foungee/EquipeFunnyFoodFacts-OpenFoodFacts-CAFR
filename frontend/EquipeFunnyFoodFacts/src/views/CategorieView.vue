@@ -77,7 +77,7 @@ watch(() => route.params.code, chargerProduits, { immediate: true })
           :key="produit.id"
           class="col-12 col-sm-6 col-lg-4"
         >
-          <div class="carte-produit">
+          <RouterLink :to="`/produit/${produit.id}`" class="carte-produit">
             <img
               v-if="produit.image"
               :src="produit.image"
@@ -90,11 +90,7 @@ watch(() => route.params.code, chargerProduits, { immediate: true })
 
             <p v-if="produit.marque">{{ produit.marque }}</p>
             <h2>{{ produit.nom || 'Nom non renseigné' }}</h2>
-
-            <RouterLink :to="`/produit/${produit.id}`">
-              Voir la fiche 
-            </RouterLink>
-          </div>
+          </RouterLink>
         </article>
       </div>
     </div>
@@ -115,6 +111,11 @@ h1 {
   border: 1px solid #dabca9;
   border-radius: 12px;
   background: white;
+}
+.image-lien {
+  display: block;
+  color: inherit;
+  text-decoration: none;
 }
 
 .carte-produit img,

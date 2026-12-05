@@ -20,10 +20,9 @@ async function chargerProduits() {
   try {
     const parametres = new URLSearchParams({ categorie })
 
-    const reponse = await fetch(
-      `${API_URL.replace(/\/$/, '')}/produits/categorie?${parametres}`,
-      { signal: AbortSignal.timeout(20000) },
-    )
+    const reponse = await fetch(`${API_URL.replace(/\/$/, '')}/produits/categorie?${parametres}`, {
+      signal: AbortSignal.timeout(20000),
+    })
 
     if (!reponse.ok) {
       throw new Error('Chargement des recommandations impossible')
@@ -35,14 +34,21 @@ async function chargerProduits() {
       throw new Error('Réponse du serveur invalide')
     }
 
-    produits.value = donnees
-      .filter((produit) => produit && produit.id != null)
-      .slice(0, 4)
+    const valides = donnees.filter((produit) => produit && produit.id != null)
+    produits.value = melanger(valides).slice(0, 4)
   } catch {
     erreur.value = 'Les recommandations sont temporairement indisponibles.'
   } finally {
     chargement.value = false
   }
+}
+
+function melanger(tableau) {
+  for (let i = tableau.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[tableau[i], tableau[j]] = [tableau[j], tableau[i]]
+  }
+  return tableau
 }
 
 onMounted(chargerProduits)
@@ -57,42 +63,34 @@ onMounted(chargerProduits)
     <h2 id="titre-recommandations">À découvrir pour vous</h2>
     <p>Des produits de votre catégorie la plus consultée.</p>
 
-    <p v-if="chargement" role="status">
-      Chargement des recommandations…
-    </p>
+    <p v-if="chargement" role="status">Chargement des recommandations…</p>
 
     <div v-else-if="erreur" role="status">
       <p>{{ erreur }}</p>
       <button type="button" @click="chargerProduits">Réessayer</button>
     </div>
 
-    <p v-else-if="!produits.length">
-      Aucun produit disponible dans cette catégorie.
-    </p>
+    <p v-else-if="!produits.length">Aucun produit disponible dans cette catégorie.</p>
 
     <div v-else class="row g-4">
-      <article
-        v-for="produit in produits"
-        :key="produit.id"
-        class="col-12 col-sm-6 col-lg-3"
-      >
+      <article v-for="produit in produits" :key="produit.id" class="col-12 col-sm-6 col-lg-3">
         <div class="carte-recommandation">
-          <img
-            v-if="produit.image"
-            :src="produit.image"
-            :alt="produit.nom || 'Produit'"
-            loading="lazy"
-            @error="produit.image = ''"
-          />
+          <RouterLink :to="`/produit/${produit.id}`" class="image-lien">
+            <img
+              v-if="produit.image"
+              :src="produit.image"
+              :alt="produit.nom || 'Produit'"
+              loading="lazy"
+              @error="produit.image = ''"
+            />
 
-          <div v-else class="image-absente">Image non disponible</div>
+            <div v-else class="image-absente">Image non disponible</div>
+          </RouterLink>
 
           <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
           <h3>{{ produit.nom || 'Nom non renseigné' }}</h3>
 
-          <RouterLink :to="`/produit/${produit.id}`">
-            Voir la fiche 
-          </RouterLink>
+          <RouterLink :to="`/produit/${produit.id}`"> Voir la fiche </RouterLink>
         </div>
       </article>
     </div>
@@ -114,7 +112,11 @@ onMounted(chargerProduits)
   border-radius: 12px;
   background: white;
 }
-
+.image-lien {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
 img,
 .image-absente {
   width: 100%;
