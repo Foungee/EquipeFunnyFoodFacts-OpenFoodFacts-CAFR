@@ -1,8 +1,13 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
-import { API_URL } from '../config'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import debounce from 'lodash.debounce'
+import { API_URL, MAX_COMPARAISON } from '../config'
+import { CATEGORIES, compter, nomCategorie } from '../utils/produits'
+import { useRechercheStore } from '../stores/recherche'
+
+const rechercheStore = useRechercheStore()
+const { selection, selectionPleine } = storeToRefs(rechercheStore)
 
 const produits = ref([])
 const recherche = ref('')
@@ -11,6 +16,13 @@ const erreur = ref('')
 const unite = ref('g')
 const tri = ref('az')
 const ordre = ref('asc')
+const imagesCassees = reactive({})
+
+const filtresOuverts = ref(false)
+const filtreNutriScore = ref('')
+const filtreNova = ref(0)
+const filtreCategories = ref([])
+const filtreMarques = ref([])
 
 function normaliserProduits(liste) {
   return liste
@@ -44,7 +56,7 @@ async function chargerProduits() {
       unite: unite.value,
       tri: tri.value,
       ordre: ordre.value,
-      limit: 200,
+      limit: 100000,
     })
     if (recherche.value.trim()) {
       params.set('recherche', recherche.value.trim())
@@ -59,7 +71,6 @@ async function chargerProduits() {
 
     const donnees = await reponse.json()
 
-    // L'API doit renvoyer un tableau contenant les produits.
     if (!Array.isArray(donnees)) {
       throw new Error('Le serveur ne renvoie pas une liste de produits.')
     }
@@ -77,19 +88,66 @@ async function chargerProduits() {
   }
 }
 
-// Formate un nombre avec au plus 2 décimales, au format français (virgule)
-function formaterNombre(valeur) {
-  if (valeur == null) return '—'
-  return Number(valeur).toLocaleString('fr-CA', { maximumFractionDigits: 2 })
+const comptesNutri = computed(() => compter(produits.value, (p) => p.nutriScore))
+const comptesNova = computed(() => compter(produits.value, (p) => p.nova))
+const comptesCategories = computed(() => compter(produits.value, (p) => p.categorie))
+
+const marquesDisponibles = computed(() => {
+  const compte = compter(produits.value, (p) => p.marque)
+  return Object.entries(compte)
+    .map(([nom, n]) => ({ nom, n }))
+    .sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, 'fr'))
+})
+
+const nbFiltres = computed(() =>
+  (filtreNutriScore.value ? 1 : 0) + (filtreNova.value ? 1 : 0) +
+  filtreCategories.value.length + filtreMarques.value.length,
+)
+
+function choisirNutriScore(score) {
+  filtreNutriScore.value = filtreNutriScore.value === score ? '' : score
 }
 
-const chargerProduitAvecDebounce = debounce(chargerProduits, 400)
+function choisirNova(niveau) {
+  filtreNova.value = filtreNova.value === niveau ? 0 : niveau
+}
 
+function basculerCategorie(code) {
+  filtreCategories.value = filtreCategories.value.includes(code)
+    ? filtreCategories.value.filter((c) => c !== code)
+    : [...filtreCategories.value, code]
+}
+
+function basculerMarque(marque) {
+  filtreMarques.value = filtreMarques.value.includes(marque)
+    ? filtreMarques.value.filter((m) => m !== marque)
+    : [...filtreMarques.value, marque]
+}
+
+function effacerFiltres() {
+  filtreNutriScore.value = ''
+  filtreNova.value = 0
+  filtreCategories.value = []
+  filtreMarques.value = []
+}
+
+const produitsFiltres = computed(() =>
+  produits.value.filter((produit) => {
+    const correspondNutri = !filtreNutriScore.value || produit.nutriScore === filtreNutriScore.value
+    const correspondNova = !filtreNova.value || produit.nova === filtreNova.value
+    const correspondCategorie = !filtreCategories.value.length || filtreCategories.value.includes(produit.categorie)
+    const correspondMarque = !filtreMarques.value.length || filtreMarques.value.includes(produit.marque)
+
+    return correspondNutri && correspondNova && correspondCategorie && correspondMarque
+  }),
+)
+
+const chargerProduitAvecDebounce = debounce(chargerProduits, 400)
 onBeforeUnmount(() => chargerProduitAvecDebounce.cancel())
+
 onMounted(chargerProduits)
 watch([unite, tri, ordre], chargerProduits)
 watch(recherche, chargerProduitAvecDebounce)
-
 </script>
 
 <template>
@@ -109,130 +167,226 @@ watch(recherche, chargerProduitAvecDebounce)
       </div>
     </section>
 
-    <section class="container py-5" aria-labelledby="titre-liste-produits">
-      <div class="entete-liste">
-        <div class="controles-tri">
-          <label>
-            Unité
-            <select v-model="unite">
-              <option value="g">Pour 100 g</option>
-              <option value="ml">Pour 100 ml</option>
-            </select>
-          </label>
-          <label>
-            Trier par
-            <select v-model="tri">
-              <option value="az">Nom (A-Z)</option>
-              <option value="marque">Marque</option>
-              <option value="sodium">Sodium</option>
-              <option value="calories">Calories</option>
-              <option value="proteines">Protéines</option>
-            </select>
-          </label>
-          <label>
-            Ordre
-            <select v-model="ordre">
-              <option value="asc">↑ Croissant</option>
-              <option value="desc">↓ Décroissant</option>
-            </select>
-          </label>
-        </div>
-        <h2 id="titre-liste-produits">
-          {{ produits.length }}
-          {{ produits.length > 1 ? 'produits' : 'produit' }}
-          {{ recherche.trim() ? 'trouvé(s)' : 'disponible(s)' }}
-        </h2>
-        <button
-          type="button"
-          class="bouton-secondaire"
-          :disabled="chargement"
-          @click="chargerProduits"
+    <section class="container py-5" aria-labelledby="titre-liste-produits" :class="{ 'avec-barre': selection.length }">
+      <button type="button" class="bouton-filtres"
+        :aria-expanded="filtresOuverts"
+        aria-controls="colonne-filtres"
+        @click="filtresOuverts = !filtresOuverts"
+      >
+        Filtres
+        <span v-if="nbFiltres" class="compteur">{{ nbFiltres }}</span>
+        <span aria-hidden="true">{{ filtresOuverts ? '▴' : '▾' }}</span>
+      </button>
+
+      <div class="row g-4">
+        <aside id="colonne-filtres" class="col-12 col-lg-3 colonne-filtres"
+          :class="{ ouvert: filtresOuverts }"
+          aria-label="Filtres"
         >
-          {{ chargement ? 'Chargement…' : 'Actualiser' }}
-        </button>
-      </div>
+          <div class="filtres">
+            <div class="filtres-header">
+              <h2>Filtres</h2>
+              <button type="button" :disabled="!nbFiltres" @click="effacerFiltres">Tout effacer</button>
+            </div>
 
-      <div v-if="chargement" class="text-center py-5" role="status">
-        <div class="spinner-border" aria-hidden="true"></div>
-        <p class="mt-2">Chargement…</p>
-      </div>
-
-      <div v-else-if="erreur" class="message" role="alert">
-        <p>{{ erreur }}</p>
-        <button type="button" class="bouton-principal" @click="chargerProduits">Réessayer</button>
-      </div>
-
-      <p v-else-if="!produits.length && recherche.trim()" class="message">
-        Aucun produit ne correspond à « {{ recherche }} ».
-      </p>
-
-      <p v-else-if="!produits.length" class="message">
-        Aucun produit n'est disponible pour le moment.
-      </p>
-
-      <div v-else class="grille-produits">
-        <RouterLink
-          v-for="produit in produits"
-          :key="produit.id"
-          :to="`/produit/${produit.id}`"
-          class="carte-produit"
-        >
-          <img
-            v-if="produit.image"
-            :src="produit.image"
-            :alt="produit.nom"
-            class="image-produit"
-            loading="lazy"
-            @error="produit.image = ''"
-          />
-          <div v-else class="image-produit image-absente">Image non disponible</div>
-
-          <div class="contenu-carte">
-            <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
-            <h3>{{ produit.nom }}</h3>
-            <p v-if="produit.categorie" class="detail">Catégorie : {{ produit.categorie }}</p>
-            <p v-if="produit.details" class="detail">{{ produit.details }}</p>
-
-            <p class="detail">
-              Pour 100 {{ produit.unite }} : sodium {{ formaterNombre(produit.sodium) }} mg ·
-              calories {{ formaterNombre(produit.calories) }} kcal · protéines
-              {{ formaterNombre(produit.proteines) }} g
-            </p>
-            <div class="badges">
-              <span
-                v-if="'ABCDE'.includes(produit.nutriScore) && produit.nutriScore.length === 1"
-                class="badge-nutri"
+            <h3>Nutri-Score</h3>
+            <div class="nutri-buttons">
+              <button
+                v-for="score in ['A', 'B', 'C', 'D', 'E']"
+                :key="score"
+                type="button"
+                :class="['nutri', { selected: filtreNutriScore === score }]"
+                :disabled="!comptesNutri[score] && filtreNutriScore !== score"
+                @click="choisirNutriScore(score)"
               >
-                Nutri-Score {{ produit.nutriScore }}
-              </span>
-              <span v-if="produit.nova != null && produit.nova !== ''" class="badge-nova">
-                NOVA {{ produit.nova }}
-              </span>
+                {{ score }}
+              </button>
+            </div>
+
+            <h3 class="sous-filtre">Groupe NOVA</h3>
+            <div class="nutri-buttons">
+              <button
+                v-for="niveau in [1, 2, 3, 4]"
+                :key="niveau"
+                type="button"
+                :class="['nutri', { selected: filtreNova === niveau }]"
+                :disabled="!comptesNova[niveau] && filtreNova !== niveau"
+                @click="choisirNova(niveau)"
+              >
+                {{ niveau }}
+              </button>
             </div>
           </div>
-        </RouterLink>
+
+          <div class="filtres">
+            <h3>Catégories</h3>
+            <div class="chips">
+              <button v-for="categorie in CATEGORIES" :key="categorie.code"
+                type="button"
+                :class="{ active: filtreCategories.includes(categorie.code) }"
+                :disabled="!comptesCategories[categorie.code] && !filtreCategories.includes(categorie.code)"
+                @click="basculerCategorie(categorie.code)"
+              >
+                {{ categorie.nom }}
+                <span class="nb">{{ comptesCategories[categorie.code] ?? 0 }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div v-if="marquesDisponibles.length >= 2" class="filtres">
+            <h3>Marques</h3>
+            <div class="chips">
+              <button v-for="marque in marquesDisponibles" :key="marque.nom"
+                type="button"
+                :class="{ active: filtreMarques.includes(marque.nom) }"
+                @click="basculerMarque(marque.nom)"
+              >
+                {{ marque.nom }}
+                <span class="nb">{{ marque.n }}</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <div class="col-12 col-lg-9">
+          <div class="entete-liste">
+            <div class="controles-tri">
+              <label>
+                Unité
+                <select v-model="unite">
+                  <option value="g">Pour 100 g</option>
+                  <option value="ml">Pour 100 ml</option>
+                </select>
+              </label>
+              <label>
+                Trier par
+                <select v-model="tri">
+                  <option value="az">Nom (A-Z)</option>
+                  <option value="marque">Marque</option>
+                  <option value="sodium">Sodium</option>
+                  <option value="calories">Calories</option>
+                  <option value="proteines">Protéines</option>
+                </select>
+              </label>
+              <label>
+                Ordre
+                <select v-model="ordre">
+                  <option value="asc">A-Z</option>
+                  <option value="desc">Z-A</option>
+                </select>
+              </label>
+            </div>
+            <h2 id="titre-liste-produits">
+              {{ produitsFiltres.length }}
+              {{ produitsFiltres.length > 1 ? 'produits' : 'produit' }}
+              {{ recherche.trim() ? 'trouvé(s)' : 'disponible(s)' }}
+            </h2>
+            <button
+              type="button"
+              class="bouton-secondaire"
+              :disabled="chargement"
+              @click="chargerProduits"
+            >
+              {{ chargement ? 'Chargement…' : 'Actualiser' }}
+            </button>
+          </div>
+
+          <p v-if="chargement" role="status">Chargement...</p>
+
+          <div v-else-if="erreur" class="message" role="alert">
+            <p>{{ erreur }}</p>
+            <button type="button" class="bouton-principal" @click="chargerProduits">Réessayer</button>
+          </div>
+
+          <p v-else-if="!produits.length" class="message">
+            Aucun produit n'est disponible pour le moment.
+          </p>
+
+          <div v-else-if="!produitsFiltres.length" class="message">
+            <p>Aucun produit ne correspond à votre recherche ou vos filtres.</p>
+            <button type="button" class="bouton-secondaire" @click="effacerFiltres">Effacer les filtres</button>
+          </div>
+
+          <ul v-else class="liste">
+            <li
+              v-for="produit in produitsFiltres"
+              :key="produit.id"
+              :class="['ligne', { cochee: selection.includes(produit.id) }]"
+            >
+              <input type="checkbox" class="case"
+                :checked="selection.includes(produit.id)"
+                :disabled="selectionPleine && !selection.includes(produit.id)"
+                :aria-label="`Sélectionner ${produit.nom} pour la comparaison`"
+                @change="rechercheStore.basculerSelection(produit.id)"
+              />
+
+              <router-link :to="`/produit/${produit.id}`" class="carte-lien" :aria-label="`Voir la fiche de ${produit.nom}`">
+                <div :class="['vignette', { sans: !produit.image || imagesCassees[produit.id] }]">
+                  <img
+                    v-if="produit.image && !imagesCassees[produit.id]"
+                    :src="produit.image"
+                    :alt="produit.nom"
+                    loading="lazy"
+                    @error="imagesCassees[produit.id] = true"
+                  />
+                  <span v-else>Aucune image</span>
+                </div>
+
+                <div class="infos">
+                  <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
+                  <h3>{{ produit.nom }}</h3>
+                  <p v-if="produit.details" class="details">{{ produit.details }}</p>
+
+                  <span v-if="nomCategorie(produit.categorie)" class="etiquette">
+                    {{ nomCategorie(produit.categorie) }}
+                  </span>
+                </div>
+
+                <div class="indicateurs">
+                  <div class="indic">
+                    <span :class="['score', 'nutri-' + (produit.nutriScore || 'inconnu')]">
+                      {{ produit.nutriScore || '?' }}
+                    </span>
+                    <small>Nutri-Score</small>
+                  </div>
+                  <div class="indic">
+                    <span class="nova">{{ produit.nova || '–' }}</span>
+                    <small>NOVA</small>
+                  </div>
+                </div>
+              </router-link>
+            </li>
+          </ul>
+        </div>
       </div>
     </section>
+
+    <!-- Barre de comparaison -->
+    <div v-if="selection.length" class="barre-comparaison" role="status">
+      <div class="barre-infos">
+        <span>
+          {{ selection.length }}
+          {{ selection.length > 1 ? 'produits sélectionnés' : 'produit sélectionné' }}
+        </span>
+        <small v-if="selectionPleine">Maximum de {{ MAX_COMPARAISON }} produits atteint</small>
+        <small v-else>Sélectionnez {{ MAX_COMPARAISON }} produits pour comparer</small>
+      </div>
+
+      <div class="barre-actions">
+        <router-link
+          v-if="selectionPleine"
+          :to="{ name: 'comparer', query: { codes: selection.join(',') } }"
+          class="comparer"
+        >
+          Comparer côte à côte →
+        </router-link>
+        <span v-else class="comparer desactive" aria-disabled="true">Comparer côte à côte →</span>
+      </div>
+    </div>
   </main>
 </template>
 
 <style scoped>
-.controles-tri {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.controles-tri select {
-  display: block;
-  margin-top: 4px;
-  padding: 8px 10px;
-  border: 1px solid #dabca9;
-  border-radius: 10px;
-  background: white;
-  font: inherit;
-}
-
 .page-produits {
   --orange: #f58220;
   --brun: #532509;
@@ -240,12 +394,16 @@ watch(recherche, chargerProduitAvecDebounce)
   --creme: #fff0e2;
   --bordure: #edd9cc;
   --texte-doux: #67594f;
+  --nutri-A: #1e8f4e;
+  --nutri-B: #85bb2f;
+  --nutri-C: #f8c93e;
+  --nutri-D: #ee8100;
+  --nutri-E: #e63e11;
   color: #29211d;
 }
-.image-lien {
-  display: block;
-  color: inherit;
-  text-decoration: none;
+
+.page-produits.avec-barre {
+  padding-bottom: 90px;
 }
 
 .hero {
@@ -273,8 +431,160 @@ watch(recherche, chargerProduitAvecDebounce)
   font: inherit;
 }
 
+.bouton-filtres {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 11px 16px;
+  border: 1px solid var(--bordure);
+  border-radius: 10px;
+  background: white;
+  color: var(--brun-clair);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.compteur {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--brun);
+  color: white;
+  font-size: 12px;
+}
+
+@media (max-width: 991px) {
+  .bouton-filtres { display: inline-flex; }
+  .colonne-filtres { display: none; }
+  .colonne-filtres.ouvert { display: block; }
+}
+
+@media (min-width: 992px) {
+  .colonne-filtres {
+    position: sticky;
+    top: 20px;
+    align-self: flex-start;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+  }
+}
+
+.filtres {
+  margin-bottom: 16px;
+  padding: 22px;
+  border: 1px solid var(--bordure);
+  border-radius: 24px;
+  background: white;
+}
+
+.filtres-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.filtres-header h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.filtres-header button {
+  border: 0;
+  background: transparent;
+  color: var(--brun-clair);
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.filtres-header button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.filtres h3 {
+  margin: 0 0 10px;
+  color: var(--texte-doux);
+  font-size: 15px;
+}
+
+.filtres h3.sous-filtre {
+  margin-top: 18px;
+}
+
+.nutri-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.nutri {
+  width: 42px;
+  height: 40px;
+  border: 1px solid var(--bordure);
+  border-radius: 10px;
+  background: var(--creme);
+  color: var(--brun);
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.nutri.selected {
+  border-color: var(--brun);
+  background: var(--brun);
+  color: white;
+}
+
+.nutri:disabled,
+.chips button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--bordure);
+  border-radius: 999px;
+  background: var(--creme);
+  color: var(--brun);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.chips button.active {
+  border-color: var(--brun);
+  background: var(--brun);
+  color: white;
+}
+
+.chips .nb {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(83, 37, 9, 0.1);
+  font-size: 12px;
+  font-weight: bold;
+  text-align: center;
+}
+
 .entete-liste {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -286,107 +596,27 @@ watch(recherche, chargerProduitAvecDebounce)
   font-size: 24px;
 }
 
-.grille-produits {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 22px;
-}
-
-.carte-produit {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--bordure);
-  border-radius: 20px;
-  background: white;
-  transition:
-    box-shadow 0.15s,
-    transform 0.15s;
-}
-
-.carte-produit:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgb(83 37 9 / 9%);
-}
-
-.image-produit {
-  display: flex;
-  width: 100%;
-  height: 190px;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  padding: 14px;
-  object-fit: contain;
-  background: var(--creme);
-}
-
-.image-absente {
-  color: var(--texte-doux);
-  text-align: center;
-  font-size: 14px;
-}
-
-.contenu-carte {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 18px;
-}
-
-.marque {
-  margin: 0 0 5px;
-  color: var(--texte-doux);
-  font-size: 13px;
-  text-transform: uppercase;
-}
-
-.contenu-carte h3 {
-  margin: 0 0 10px;
-  font-size: 19px;
-  overflow-wrap: anywhere;
-}
-
-.detail {
-  margin: 0 0 8px;
-  color: var(--texte-doux);
-  font-size: 14px;
-}
-
-.badges {
+.controles-tri {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
-  margin: 8px 0 16px;
+  gap: 12px;
+  color: var(--texte-doux);
+  font-size: 14px;
 }
 
-.badge-nutri,
-.badge-nova {
-  padding: 5px 8px;
-  border: 1px solid var(--bordure);
-  border-radius: 8px;
-  color: var(--brun);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.lien-fiche {
-  margin-top: auto;
-  color: var(--brun-clair);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.lien-fiche:hover {
-  text-decoration: underline;
+.controles-tri select {
+  margin-left: 6px;
+  padding: 8px 10px;
+  border: 1px solid #e8c9b7;
+  border-radius: 10px;
+  background: white;
+  font: inherit;
 }
 
 .bouton-secondaire,
 .bouton-principal {
   padding: 10px 16px;
-  border: 1px solid #dabca9;
+  border: 1px solid var(--bordure);
   border-radius: 10px;
   background: white;
   color: var(--brun-clair);
@@ -408,7 +638,7 @@ button:disabled {
 
 .message {
   padding: 24px;
-  border: 1px dashed #dabca9;
+  border: 1px dashed var(--bordure);
   border-radius: 14px;
   background: #fff9f5;
   color: var(--texte-doux);
@@ -418,10 +648,252 @@ button:disabled {
   margin: 0 0 12px;
 }
 
+/* ---------- Liste des produits (identique à /resultat) ---------- */
+.liste {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--bordure);
+  border-radius: 24px;
+  background: white;
+  list-style: none;
+}
+
+.ligne {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--bordure);
+}
+
+.ligne:last-child { border-bottom: 0; }
+.ligne:hover { background: #fffaf6; }
+
+.ligne.cochee {
+  background: var(--creme);
+  box-shadow: inset 4px 0 0 var(--orange);
+}
+
+.case {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--brun);
+}
+
+.carte-lien {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 18px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.carte-lien:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+}
+
+.vignette {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 94px;
+  height: 94px;
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+  background: white;
+  color: var(--texte-doux);
+  font-size: 12px;
+  text-align: center;
+}
+
+.vignette.sans {
+  border-style: dashed;
+  background: var(--creme);
+}
+
+.vignette img {
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  object-fit: contain;
+}
+
+.infos {
+  flex: 1;
+  min-width: 0;
+}
+
+.marque {
+  margin: 0 0 2px;
+  color: var(--texte-doux);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.infos h3 {
+  margin: 0 0 2px;
+  font-size: 20px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.details {
+  margin: 0;
+  color: var(--texte-doux);
+  font-size: 14px;
+}
+
+.etiquette {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 3px 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--creme);
+  color: var(--brun-clair);
+  font-size: 12px;
+  font-weight: bold;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.indicateurs {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 14px;
+}
+
+.indic {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.indic small {
+  color: var(--texte-doux);
+  font-size: 10px;
+  text-transform: uppercase;
+}
+
+.score,
+.nova {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.score { color: white; }
+.score.nutri-A { background: var(--nutri-A); }
+.score.nutri-B { background: var(--nutri-B); }
+.score.nutri-C { background: var(--nutri-C); }
+.score.nutri-D { background: var(--nutri-D); }
+.score.nutri-E { background: var(--nutri-E); }
+
+.score.nutri-inconnu {
+  background: #e8ddd3;
+  color: var(--texte-doux);
+}
+
+.nova {
+  border: 1px solid var(--bordure);
+  background: white;
+  color: var(--brun);
+}
+
+/* --- Barre de comparaison --- */
+.barre-comparaison {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 28px;
+  background: var(--brun);
+  color: white;
+  box-shadow: 0 -6px 20px rgba(83, 37, 9, 0.18);
+}
+
+.barre-infos {
+  display: flex;
+  flex-direction: column;
+}
+
+.barre-infos small {
+  opacity: 0.8;
+  font-size: 12px;
+}
+
+.barre-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.comparer {
+  padding: 14px 20px;
+  border-radius: 10px;
+  background: var(--orange);
+  color: white;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.comparer.desactive {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
 button:focus-visible,
+select:focus-visible,
 input:focus-visible,
 a:focus-visible {
   outline: 3px solid var(--orange);
   outline-offset: 3px;
+}
+
+.barre-comparaison :focus-visible {
+  outline-color: white;
+}
+
+@media (max-width: 780px) {
+  .entete-liste {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .ligne { flex-wrap: wrap; }
+  .carte-lien { flex-basis: calc(100% - 38px); }
+
+  .indicateurs {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .barre-comparaison {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 12px 16px;
+  }
+
+  .barre-actions { justify-content: space-between; }
 }
 </style>
