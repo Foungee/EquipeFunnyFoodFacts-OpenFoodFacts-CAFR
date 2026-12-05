@@ -8,7 +8,6 @@ import { lireCodes } from '../utils/comparaison'
 import { useComparateurStore } from '../stores/comparateur'
 import { useRechercheStore } from '../stores/recherche'
 import { MAX_COMPARAISON } from '../config'
-import { useComparateurStore } from '../plugins/comparaison/stores/comparateur'
 
 const route = useRoute()
 const router = useRouter()
