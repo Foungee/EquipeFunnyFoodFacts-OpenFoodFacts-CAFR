@@ -34,6 +34,12 @@ const router = createRouter({
       name: 'categorie',
       component: () => import('../views/CategorieView.vue'),
     },
+    {
+      path: '/comparer-v2',
+      name: 'comparer-v2',
+      component: () => import('../views/ComparaisonView.vue'),
+      meta: { titre: () => 'Comparer des produits (recherche)' },
+    },
 
     {
       path: '/comparer',
