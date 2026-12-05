@@ -7,7 +7,7 @@ import { nomCategorie } from '../utils/produits'
 
 const store = useRechercheStore()
 const {
-  resultats, produits, chargement, erreur, requete, selection, selectionPleine,
+  resultats, chargement, erreur, requete, selection, selectionPleine,
 } = storeToRefs(store)
 
 const imagesCassees = reactive({})
