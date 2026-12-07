@@ -3,6 +3,11 @@ import HomeView from '../views/HomeView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  scrollBehavior(to,from,savedPosition){
+    if (savedPosition) return savedPosition
+    if (to.hash) return {el: to.hash}
+    return {top: 0}
+  },
   routes: [
     {
       path: '/',
@@ -31,8 +36,7 @@ const router = createRouter({
     },
     {
       path: '/categorie/:code',
-      name: 'categorie',
-      component: () => import('../views/CategorieView.vue'),
+      redirect: (to) => ({ name: 'produits', query: { categorie: to.params.code } }),
     },
     {
       path: '/comparer-v2',
@@ -44,17 +48,15 @@ const router = createRouter({
     {
       path: '/comparer',
       name: 'comparer',
-      component: () =>
-        import('../plugins/comparaison/ComparaisonView.vue'),
+      component: () => import('../plugins/comparaison/ComparaisonView.vue'),
       meta: { titre: () => 'Comparer des produits' },
     },
     {
       path: '/plugins',
       name: 'plugins',
-      component: () =>
-    import('../plugins/GestionPluginsApplication.vue'),
-  meta: { titre: () => 'Gestion des fonctionnalités' },
-},
+      component: () => import('../plugins/GestionPluginsApplication.vue'),
+      meta: { titre: () => 'Gestion des fonctionnalités' },
+    },
     {
       path: '/:pathMatch(.*)*',
       name: 'introuvable',
