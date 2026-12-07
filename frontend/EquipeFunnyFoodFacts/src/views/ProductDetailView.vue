@@ -23,10 +23,6 @@
         <h1 class="produit-nom">{{ produit.nom }}</h1>
         <p class="code-barre">{{ produit.prix ? `${produit.prix.toFixed(2)} $` : 'Prix non disponible' }}</p>
 
-        <div class="actions">
-          <button type="button" class="btn-secondaire">Enregistrer</button>
-        </div>
-
         <div class="indicateurs">
           <div class="indicateur">
             <p class="indicateur-titre">Nutri-Score</p>

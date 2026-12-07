@@ -1,17 +1,15 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive } from 'vue'
 import { storeToRefs } from 'pinia'
 import { MAX_COMPARAISON } from '../config'
 import { useRechercheStore } from '../stores/recherche'
-import { ALLERGENES, CATEGORIES, nomCategorie } from '../utils/produits'
+import { nomCategorie } from '../utils/produits'
 
 const store = useRechercheStore()
 const {
-  filtres, comptes, marques, allergenesDisponibles, nbFiltres,
-  resultats, produits, chargement, erreur, requete, selection, selectionPleine,
+  resultats, chargement, erreur, requete, selection, selectionPleine,
 } = storeToRefs(store)
 
-const filtresOuverts = ref(false)
 const imagesCassees = reactive({})
 const titre = computed(() => {
   if (chargement.value) return 'Recherche en cours…'
@@ -23,133 +21,34 @@ const titre = computed(() => {
 
 <template>
   <div class="recherche" :class="{ 'avec-barre': selection.length }">
-    <button type="button" class="bouton-filtres"
-      :aria-expanded="filtresOuverts"
-      aria-controls="colonne-filtres"
-      @click="filtresOuverts = !filtresOuverts"
-    >
-      Filtres
-      <span v-if="nbFiltres" class="compteur">{{ nbFiltres }}</span>
-      <span aria-hidden="true">{{ filtresOuverts ? '▴' : '▾' }}</span>
-    </button>
+    <section aria-labelledby="titre-resultats">
+      <div class="resultats-header">
+        <h2 id="titre-resultats">{{ titre }}</h2>
 
-    <div class="row g-4">
-      <!-- Filtres -->
-      <aside id="colonne-filtres" class="col-12 col-lg-3 colonne-filtres"
-        :class="{ ouvert: filtresOuverts }"
-        aria-label="Filtres"
-      >
-        <div class="filtres">
-          <div class="filtres-header">
-            <h2>Filtres</h2>
-            <button type="button" :disabled="!nbFiltres" @click="store.effacerFiltres">Tout effacer</button>
-          </div>
+        <label class="tri">
+          Trier par
+          <select v-model="store.tri">
+            <option value="pertinence">Pertinence</option>
+            <option value="nutriscore">Nutri-Score (A à E)</option>
+            <option value="nom">Nom (A–Z)</option>
+            <option value="marque">Marque</option>
+          </select>
+        </label>
+      </div>
 
-          <h3>Nutri-Score</h3>
-          <div class="nutri-buttons">
-            <button
-              v-for="score in ['A', 'B', 'C', 'D', 'E']"
-              :key="score"
-              type="button"
-              :class="['nutri', { selected: filtres.nutriScore === score }]"
-              :disabled="!comptes.nutri[score] && filtres.nutriScore !== score"
-              @click="store.choisirNutriScore(score)"
-            >
-              {{ score }}
-            </button>
-          </div>
+      <p class="visually-hidden" role="status" aria-live="polite">{{ erreur ? '' : titre }}</p>
 
-          <h3 class="sous-filtre">Groupe NOVA</h3>
-          <div class="nutri-buttons">
-            <button
-              v-for="niveau in [1, 2, 3, 4]"
-              :key="niveau"
-              type="button"
-              :class="['nutri', { selected: filtres.nova === niveau }]"
-              :disabled="!comptes.nova[niveau] && filtres.nova !== niveau"
-              @click="store.choisirNova(niveau)"
-            >
-              {{ niveau }}
-            </button>
-          </div>
-        </div>
+      <ul v-if="resultats.length" class="liste">
+        <li v-for="produit in resultats" :key="produit.id" :class="['ligne', { cochee: selection.includes(produit.id) }]" >
+          <input type="checkbox" class="case"
+            :checked="selection.includes(produit.id)"
+            :disabled="selectionPleine && !selection.includes(produit.id)"
+            :aria-label="`Sélectionner ${produit.nom} pour la comparaison`"
+            @change="store.basculerSelection(produit.id)"
+          />
 
-        <div v-if="allergenesDisponibles" class="filtres">
-          <h3>Exclure les allergènes</h3>
-          <div class="chips">
-            <button v-for="allergene in ALLERGENES" :key="allergene.nom"
-              type="button"
-              :class="{ active: filtres.allergenes.includes(allergene.nom) }"
-              @click="store.basculer('allergenes', allergene.nom)"
-            >
-              {{ allergene.nom }}
-              <span v-if="filtres.allergenes.includes(allergene.nom)">×</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="filtres">
-          <h3>Catégories</h3>
-          <div class="chips">
-            <button v-for="categorie in CATEGORIES" :key="categorie.code"
-              type="button"
-              :class="{ active: filtres.categories.includes(categorie.code) }"
-              :disabled="!comptes.categories[categorie.code] && !filtres.categories.includes(categorie.code)"
-              @click="store.basculer('categories', categorie.code)"
-            >
-              {{ categorie.nom }}
-              <span class="nb">{{ comptes.categories[categorie.code] ?? 0 }}</span>
-            </button>
-          </div>
-        </div>
-
-        <div v-if="marques.length >= 2" class="filtres">
-          <h3>Marques</h3>
-          <div class="chips">
-            <button v-for="marque in marques" :key="marque.cle"
-              type="button"
-              :class="{ active: filtres.marques.includes(marque.cle) }"
-              @click="store.basculer('marques', marque.cle)"
-            >
-              {{ marque.nom }}
-              <span class="nb">{{ marque.n }}</span>
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      <!-- Résultats -->
-      <section class="col-12 col-lg-9" aria-labelledby="titre-resultats">
-        <div class="resultats-header">
-          <h2 id="titre-resultats">{{ titre }}</h2>
-
-          <label class="tri">
-            Trier par
-            <select v-model="store.tri">
-              <option value="pertinence">Pertinence</option>
-              <option value="nutriscore">Nutri-Score (A à E)</option>
-              <option value="nom">Nom (A–Z)</option>
-              <option value="marque">Marque</option>
-            </select>
-          </label>
-        </div>
-
-        <p class="visually-hidden" role="status" aria-live="polite">{{ erreur ? '' : titre }}</p>
-
-        <ul v-if="resultats.length" class="liste">
-          <li v-for="produit in resultats" :key="produit.id" :class="['ligne', { cochee: selection.includes(produit.id) }]" >
-            <input type="checkbox" class="case"
-              :checked="selection.includes(produit.id)"
-              :disabled="selectionPleine && !selection.includes(produit.id)"
-              :aria-label="`Sélectionner ${produit.nom} pour la comparaison`"
-              @change="store.basculerSelection(produit.id)"
-            />
-
-            <router-link
-              :to="`/produit/${produit.id}`"
-              :class="['vignette', { sans: !produit.image || imagesCassees[produit.id] }]"
-              :aria-label="`Voir la fiche de ${produit.nom}`"
-            >
+          <router-link :to="`/produit/${produit.id}`" class="carte-lien" :aria-label="`Voir la fiche de ${produit.nom}`">
+            <div :class="['vignette', { sans: !produit.image || imagesCassees[produit.id] }]">
               <img
                 v-if="produit.image && !imagesCassees[produit.id]"
                 :src="produit.image"
@@ -158,13 +57,13 @@ const titre = computed(() => {
                 @error="imagesCassees[produit.id] = true"
               />
               <span v-else>Aucune image</span>
-            </router-link>
+            </div>
 
             <div class="infos">
               <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
               <h3>{{ produit.nom }}</h3>
               <p v-if="produit.details" class="details">{{ produit.details }}</p>
-            
+
               <span v-if="nomCategorie(produit.categorieCode)" class="etiquette">
                 {{ nomCategorie(produit.categorieCode) }}
               </span>
@@ -181,34 +80,26 @@ const titre = computed(() => {
                 <span class="nova">{{ produit.nova || '–' }}</span>
                 <small>NOVA</small>
               </div>
-              <router-link :to="`/produit/${produit.id}`" class="voir" :aria-label="`Voir la fiche de ${produit.nom}`" >
-                Voir
-              </router-link>
             </div>
-          </li>
-        </ul>
+          </router-link>
+        </li>
+      </ul>
 
-        <div v-else-if="chargement" class="vide">Chargement des produits…</div>
+      <div v-else-if="chargement" class="vide">Chargement des produits…</div>
 
-        <div v-else-if="erreur" class="vide" role="alert">
-          <p>{{ erreur }}</p>
-          <button type="button" class="btn-secondaire" @click="store.charger()">Réessayer</button>
-        </div>
+      <div v-else-if="erreur" class="vide" role="alert">
+        <p>{{ erreur }}</p>
+        <button type="button" class="btn-secondaire" @click="store.charger()">Réessayer</button>
+      </div>
 
-        <div v-else-if="!produits.length" class="vide">
-          <p>
-            <strong v-if="requete">Aucun résultat pour « {{ requete }} ».</strong>
-            <strong v-else>Aucun produit disponible pour le moment.</strong>
-          </p>
-          <p v-if="requete" class="conseil">Vérifiez l’orthographe ou essayez un mot plus court.</p>
-        </div>
-
-        <div v-else class="vide">
-          <p><strong>Aucun produit ne correspond à vos filtres.</strong></p>
-          <button type="button" class="btn-secondaire" @click="store.effacerFiltres">Effacer les filtres</button>
-        </div>
-      </section>
-    </div>
+      <div v-else class="vide">
+        <p>
+          <strong v-if="requete">Aucun résultat pour « {{ requete }} ».</strong>
+          <strong v-else>Aucun produit disponible pour le moment.</strong>
+        </p>
+        <p v-if="requete" class="conseil">Vérifiez l’orthographe ou essayez un mot plus court.</p>
+      </div>
+    </section>
 
     <!-- Barre de comparaison -->
     <div v-if="selection.length" class="barre-comparaison" role="status">
@@ -240,159 +131,6 @@ const titre = computed(() => {
   padding-bottom: 90px;
 }
 
-/* ---------- Filtres ---------- */
-.bouton-filtres {
-  display: none;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
-  padding: 11px 16px;
-  border: 1px solid var(--bordure-forte);
-  border-radius: 10px;
-  background: white;
-  color: var(--brun-clair);
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.compteur {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--brun);
-  color: white;
-  font-size: 12px;
-}
-
-@media (max-width: 991px) {
-  .bouton-filtres { display: inline-flex; }
-  .colonne-filtres { display: none; }
-  .colonne-filtres.ouvert { display: block; }
-}
-
-@media (min-width: 992px) {
-  .colonne-filtres {
-    position: sticky;
-    top: 20px;
-    align-self: flex-start;
-    max-height: calc(100vh - 40px);
-    overflow-y: auto;
-  }
-}
-
-.filtres {
-  margin-bottom: 16px;
-  padding: 22px;
-  border: 1px solid var(--bordure);
-  border-radius: 24px;
-  background: white;
-}
-
-.filtres-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 20px;
-}
-
-.filtres-header h2 {
-  margin: 0;
-  font-size: 21px;
-}
-
-.filtres-header button {
-  border: 0;
-  background: transparent;
-  color: var(--brun-clair);
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.filtres-header button:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.filtres h3 {
-  margin: 0 0 10px;
-  color: var(--texte-doux);
-  font-size: 15px;
-}
-
-.filtres h3.sous-filtre {
-  margin-top: 18px;
-}
-
-.nutri-buttons {
-  display: flex;
-  gap: 6px;
-}
-
-.nutri {
-  width: 42px;
-  height: 40px;
-  border: 1px solid var(--bordure);
-  border-radius: 10px;
-  background: var(--creme);
-  color: var(--brun);
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.nutri.selected {
-  border-color: var(--brun);
-  background: var(--brun);
-  color: white;
-}
-
-.nutri:disabled,
-.chips button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.chips button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border: 1px solid var(--bordure);
-  border-radius: 999px;
-  background: var(--creme);
-  color: var(--brun);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.chips button.active {
-  border-color: var(--brun);
-  background: var(--brun);
-  color: white;
-}
-
-.chips .nb {
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: rgba(83, 37, 9, 0.1);
-  font-size: 12px;
-  font-weight: bold;
-  text-align: center;
-}
-
-/* ---------- En-tête des résultats ---------- */
 .resultats-header {
   display: flex;
   align-items: center;
@@ -422,7 +160,6 @@ const titre = computed(() => {
   font: inherit;
 }
 
-/* ---------- Liste des produits ---------- */
 .liste {
   margin: 0;
   padding: 0;
@@ -456,6 +193,21 @@ const titre = computed(() => {
   accent-color: var(--brun);
 }
 
+.carte-lien {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 18px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.carte-lien:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 2px;
+}
+
 .vignette {
   display: flex;
   flex-shrink: 0;
@@ -469,14 +221,6 @@ const titre = computed(() => {
   color: var(--texte-doux);
   font-size: 12px;
   text-align: center;
-}
-.vignette {
-  cursor: pointer;
-}
-
-.vignette:focus-visible {
-  outline: 3px solid var(--orange);
-  outline-offset: 2px;
 }
 
 .vignette.sans {
@@ -531,7 +275,6 @@ const titre = computed(() => {
   white-space: nowrap;
 }
 
-/* ---------- Nutri-Score, NOVA, bouton Voir ---------- */
 .indicateurs {
   display: flex;
   flex-shrink: 0;
@@ -582,19 +325,6 @@ const titre = computed(() => {
   color: var(--brun);
 }
 
-.voir {
-  padding: 11px 18px;
-  border: 1px solid var(--bordure-forte);
-  border-radius: 10px;
-  background: white;
-  color: var(--brun-clair);
-  font-weight: bold;
-  text-decoration: none;
-}
-
-.voir:hover { background: var(--creme); }
-
-/* --Messages (vide, erreur, chargement)--- */
 .vide {
   padding: 30px;
   border: 1px dashed var(--bordure-forte);
@@ -621,7 +351,6 @@ const titre = computed(() => {
 
 .btn-secondaire:hover { background: var(--creme); }
 
-/* --- Barre de comparaison-- */
 .barre-comparaison {
   position: fixed;
   right: 0;
@@ -677,7 +406,6 @@ const titre = computed(() => {
   pointer-events: none;
 }
 
-/* ---------- Accessibilité ---------- */
 button:focus-visible,
 select:focus-visible,
 input:focus-visible,
@@ -690,7 +418,6 @@ a:focus-visible {
   outline-color: white;
 }
 
-/* ---------- Mobile ---------- */
 @media (max-width: 780px) {
   .resultats-header {
     flex-direction: column;
@@ -700,7 +427,7 @@ a:focus-visible {
   .resultats-header h2 { font-size: 22px; }
 
   .ligne { flex-wrap: wrap; }
-  .infos { flex-basis: calc(100% - 180px); }
+  .carte-lien { flex-basis: calc(100% - 38px); }
 
   .indicateurs {
     width: 100%;

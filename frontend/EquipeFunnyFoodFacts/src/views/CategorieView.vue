@@ -77,26 +77,20 @@ watch(() => route.params.code, chargerProduits, { immediate: true })
           :key="produit.id"
           class="col-12 col-sm-6 col-lg-4"
         >
-          <div class="carte-produit">
-              <RouterLink :to="`/produit/${produit.id}`" class="image-lien">
-              <img
-                v-if="produit.image"
-                :src="produit.image"
-                :alt="produit.nom || 'Produit'"
-                loading="lazy"
-                @error="produit.image = ''"
-              />
+          <RouterLink :to="`/produit/${produit.id}`" class="carte-produit">
+            <img
+              v-if="produit.image"
+              :src="produit.image"
+              :alt="produit.nom || 'Produit'"
+              loading="lazy"
+              @error="produit.image = ''"
+            />
 
-              <div v-else class="image-absente">Image non disponible</div>
-            </RouterLink>
+            <div v-else class="image-absente">Image non disponible</div>
 
             <p v-if="produit.marque">{{ produit.marque }}</p>
             <h2>{{ produit.nom || 'Nom non renseigné' }}</h2>
-
-            <RouterLink :to="`/produit/${produit.id}`">
-              Voir la fiche 
-            </RouterLink>
-          </div>
+          </RouterLink>
         </article>
       </div>
     </div>

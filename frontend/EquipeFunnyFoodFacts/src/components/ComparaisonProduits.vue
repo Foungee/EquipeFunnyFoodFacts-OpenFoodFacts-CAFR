@@ -3,6 +3,7 @@ import { computed, reactive } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useComparateurStore } from '../stores/comparateur'
 import { garderDifferences, lignesInformations, lignesNutrition } from '../utils/comparaison'
+import '../assets/comparaison.css'
 
 const props = defineProps({ produits: { type: Array, required: true } })
 defineEmits(['retirer'])
@@ -136,28 +137,10 @@ const tableaux = computed(() => {
         Vérifiez toujours l’emballage, particulièrement en cas d’allergie.
       </p>
     </section>
-
-    <!-- Ingrédients et additifs -->
-    <section class="bloc-comparaison">
-      <h2>Ingrédients et additifs</h2>
-      <div class="cartes-infos">
-        <article v-for="produit in produits" :key="produit.id" class="carte-info">
-          <h3>{{ produit.nom }}</h3>
-
-          <h4>Ingrédients</h4>
-          <p>{{ produit.ingredients || 'Liste des ingrédients non renseignée.' }}</p>
-
-          <h4>Additifs déclarés</h4>
-          <p v-if="produit.additifs.length">{{ produit.additifs.join(', ') }}</p>
-          <p v-else class="non-renseigne">Aucun additif indiqué dans les données reçues.</p>
-        </article>
-      </div>
-    </section>
   </div>
 </template>
 
 <style scoped>
-/* --Cartes produits-- */
 .produits {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));

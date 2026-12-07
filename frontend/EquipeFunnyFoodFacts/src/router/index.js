@@ -1,7 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 
-
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
@@ -35,13 +34,27 @@ const router = createRouter({
       name: 'categorie',
       component: () => import('../views/CategorieView.vue'),
     },
+    {
+      path: '/comparer-v2',
+      name: 'comparer-v2',
+      component: () => import('../views/ComparaisonView.vue'),
+      meta: { titre: () => 'Comparer des produits (recherche)' },
+    },
 
     {
       path: '/comparer',
       name: 'comparer',
-      component: () => import('../views/ComparaisonView.vue'),
+      component: () =>
+        import('../plugins/comparaison/ComparaisonView.vue'),
       meta: { titre: () => 'Comparer des produits' },
     },
+    {
+      path: '/plugins',
+      name: 'plugins',
+      component: () =>
+    import('../plugins/GestionPluginsApplication.vue'),
+  meta: { titre: () => 'Gestion des fonctionnalités' },
+},
     {
       path: '/:pathMatch(.*)*',
       name: 'introuvable',
