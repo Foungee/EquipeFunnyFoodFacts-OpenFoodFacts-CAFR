@@ -197,8 +197,10 @@ h1 span {
 
 .carte-categorie {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   min-height: 110px;
   height: 100%;
   padding: 20px;
@@ -206,13 +208,10 @@ h1 span {
   border-radius: 12px;
   background: #fff9f5;
   text-align: center;
+  text-decoration: none;
 }
 
-.carte-categorie h3 {
-  margin: 0;
-  color: #532509;
-  font-size: 18px;
-}
+
 
 .contribution {
   display: flex;
@@ -273,23 +272,6 @@ a:focus-visible {
   }
 }
 
-.carte-categorie {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 110px;
-  height: 100%;
-  padding: 20px;
-  border: 1px solid #dabca9;
-  border-radius: 12px;
-  background: #fff9f5;
-  text-align: center;
-}
-.carte-categorie {
-  text-decoration: none;
-}
 
 .carte-categorie:hover {
   background: #fff0e2;
