@@ -21,7 +21,7 @@ const imagesCassees = reactive({})
 const filtresOuverts = ref(false)
 const filtreNutriScore = ref('')
 const filtreNova = ref(0)
-const filtreCategories = ref([])
+const filtreCategories = ref([].concat(route.query.categorie ?? []).map(String))
 const filtreMarques = ref([])
 
 function normaliserProduits(liste) {
