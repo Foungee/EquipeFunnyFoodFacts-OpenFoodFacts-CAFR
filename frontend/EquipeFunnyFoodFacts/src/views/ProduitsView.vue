@@ -328,7 +328,10 @@ watch(
             </button>
           </div>
 
-          <p v-if="chargement" role="status">Chargement...</p>
+          <div v-if="chargement" class="text-center py-5" role="status">
+            <div class="spinner-border" aria-hidden="true"></div>
+            <p class="mt-2">Chargement…</p>
+          </div>
 
           <div v-else-if="erreur" class="message" role="alert">
             <p>{{ erreur }}</p>
