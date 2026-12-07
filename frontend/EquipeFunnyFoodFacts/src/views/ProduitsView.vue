@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import debounce from 'lodash.debounce'
 import { API_URL, MAX_COMPARAISON } from '../config'
-import { CATEGORIES, compter, nomCategorie } from '../utils/produits'
+import { CATEGORIES, compter, nomCategorie, simulerIndicateurs } from '../utils/produits'
 import { useRechercheStore } from '../stores/recherche'
 
 const rechercheStore = useRechercheStore()
@@ -35,8 +35,12 @@ function normaliserProduits(liste) {
       image: typeof produit.image === 'string' ? produit.image : '',
       details: typeof produit.details === 'string' ? produit.details : '',
       categorie: typeof produit.categorie === 'string' ? produit.categorie : '',
-      nutriScore: String(produit.nutriScore ?? produit.nutriscore ?? '').toUpperCase(),
-      nova: produit.nova ?? null,
+      nutriScore: /^[A-E]$/.test(String(produit.nutriScore ?? produit.nutriscore ?? '').toUpperCase())
+        ? String(produit.nutriScore ?? produit.nutriscore).toUpperCase()
+        : simulerIndicateurs(String(produit.id)).nutriScore,
+      nova: [1, 2, 3, 4].includes(Number(produit.nova))
+        ? Number(produit.nova)
+        : simulerIndicateurs(String(produit.id)).nova,
       unite: produit.unite === 'ml' ? 'ml' : 'g',
       sodium: produit.sodium ?? null,
       calories: produit.calories ?? null,
