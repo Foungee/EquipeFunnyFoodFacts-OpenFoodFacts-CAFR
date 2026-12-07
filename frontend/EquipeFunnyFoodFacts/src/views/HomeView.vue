@@ -22,9 +22,7 @@ const categories = ref([
 
 async function chargerCategories() {
   try {
-    const reponse = await fetch(
-      `${API_URL.replace(/\/$/, '')}/categories`,
-    )
+    const reponse = await fetch(`${API_URL.replace(/\/$/, '')}/categories`)
 
     if (!reponse.ok) {
       throw new Error('Chargement des catégories impossible')
@@ -34,9 +32,7 @@ async function chargerCategories() {
 
     // Associer chaque compteur à la bonne catégorie.
     for (const categorie of categories.value) {
-      const resultat = donnees.find(
-        (element) => element.code === categorie.code,
-      )
+      const resultat = donnees.find((element) => element.code === categorie.code)
 
       categorie.nombre = resultat ? Number(resultat.nombre) : 0
     }
@@ -63,40 +59,37 @@ onMounted(chargerCategories)
 <template>
   <main>
     <section class="hero">
-  <div class="container">
-    <div class="row align-items-center g-5">
-      <div class="col-12 col-lg-7">
-        <h1>Comprenez mieux <span>ce que vous mangez.</span></h1>
+      <div class="container">
+        <div class="row align-items-center g-5">
+          <div class="col-12 col-lg-7">
+            <h1>Comprenez mieux <span>ce que vous mangez.</span></h1>
 
-        <form class="search" @submit.prevent="soumettreRecherche">
-          <label for="recherche-accueil" class="visually-hidden">
-            Rechercher un produit
-          </label>
+            <form class="search" @submit.prevent="soumettreRecherche">
+              <label for="recherche-accueil" class="visually-hidden"> Rechercher un produit </label>
 
-          <input
-            id="recherche-accueil"
-            v-model="recherche"
-            type="search"
-            placeholder="Rechercher un produit…"
-            required
-          />
+              <input
+                id="recherche-accueil"
+                v-model="recherche"
+                type="search"
+                placeholder="Rechercher un produit…"
+                required
+              />
 
-          <button type="submit">Rechercher</button>
-        </form>
+              <button type="submit">Rechercher</button>
+            </form>
+          </div>
+
+          <div class="col-12 col-lg-5">
+            <PresentationComparateur />
+          </div>
+        </div>
       </div>
-
-      <div class="col-12 col-lg-5">
-        <PresentationComparateur />
-      </div>
-    </div>
-  </div>
-</section>
+    </section>
     <RecommandationsProduits />
 
     <section class="explorer container" aria-labelledby="titre-explorer">
       <div class="entete-explorer">
         <h2 id="titre-explorer">Explorer</h2>
-
       </div>
 
       <p v-if="erreurCategories" role="status">
@@ -105,11 +98,13 @@ onMounted(chargerCategories)
 
       <div class="row g-3">
         <div v-for="categorie in categories" :key="categorie.code" class="col-12 col-sm-6 col-lg-3">
-          <RouterLink class="carte-categorie" :to="{
-            name: 'categorie',
-            params: { code: categorie.code },
-            query: { nom: categorie.nom },
-          }">
+          <RouterLink
+            class="carte-categorie"
+            :to="{
+              name: 'produits',
+              query: { categorie: categorie.code },
+            }"
+          >
             <span v-if="categorie.nombre !== null" class="nombre-produits">
               {{ categorie.nombre }} produits
             </span>
@@ -124,8 +119,8 @@ onMounted(chargerCategories)
       <div>
         <h2 id="titre-contribution">Une base construite ensemble</h2>
         <p>
-          Open Food Facts est un projet collaboratif animé par des bénévoles.
-          Chacun peut aider à enrichir les informations sur les produits alimentaires.
+          Open Food Facts est un projet collaboratif animé par des bénévoles. Chacun peut aider à
+          enrichir les informations sur les produits alimentaires.
         </p>
       </div>
 
@@ -245,7 +240,7 @@ a {
   font-weight: bold;
 }
 
-.contribution>a {
+.contribution > a {
   flex-shrink: 0;
   padding: 14px 18px;
   border: 1px solid #dabca9;
