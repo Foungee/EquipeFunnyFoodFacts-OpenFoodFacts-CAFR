@@ -5,9 +5,11 @@ import debounce from 'lodash.debounce'
 import { API_URL, MAX_COMPARAISON } from '../config'
 import { CATEGORIES, compter, nomCategorie, simulerIndicateurs } from '../utils/produits'
 import { useRechercheStore } from '../stores/recherche'
+import { useRoute } from 'vue-router'
 
 const rechercheStore = useRechercheStore()
 const { selection, selectionPleine } = storeToRefs(rechercheStore)
+const route = useRoute()
 
 const produits = ref([])
 const recherche = ref('')
@@ -21,7 +23,7 @@ const imagesCassees = reactive({})
 const filtresOuverts = ref(false)
 const filtreNutriScore = ref('')
 const filtreNova = ref(0)
-const filtreCategories = ref([])
+const filtreCategories = ref([].concat(route.query.categorie ?? []).map(String))
 const filtreMarques = ref([])
 
 function normaliserProduits(liste) {
@@ -35,7 +37,9 @@ function normaliserProduits(liste) {
       image: typeof produit.image === 'string' ? produit.image : '',
       details: typeof produit.details === 'string' ? produit.details : '',
       categorie: typeof produit.categorie === 'string' ? produit.categorie : '',
-      nutriScore: /^[A-E]$/.test(String(produit.nutriScore ?? produit.nutriscore ?? '').toUpperCase())
+      nutriScore: /^[A-E]$/.test(
+        String(produit.nutriScore ?? produit.nutriscore ?? '').toUpperCase(),
+      )
         ? String(produit.nutriScore ?? produit.nutriscore).toUpperCase()
         : simulerIndicateurs(String(produit.id)).nutriScore,
       nova: [1, 2, 3, 4].includes(Number(produit.nova))
@@ -103,9 +107,12 @@ const marquesDisponibles = computed(() => {
     .sort((a, b) => b.n - a.n || a.nom.localeCompare(b.nom, 'fr'))
 })
 
-const nbFiltres = computed(() =>
-  (filtreNutriScore.value ? 1 : 0) + (filtreNova.value ? 1 : 0) +
-  filtreCategories.value.length + filtreMarques.value.length,
+const nbFiltres = computed(
+  () =>
+    (filtreNutriScore.value ? 1 : 0) +
+    (filtreNova.value ? 1 : 0) +
+    filtreCategories.value.length +
+    filtreMarques.value.length,
 )
 
 function choisirNutriScore(score) {
@@ -139,8 +146,10 @@ const produitsFiltres = computed(() =>
   produits.value.filter((produit) => {
     const correspondNutri = !filtreNutriScore.value || produit.nutriScore === filtreNutriScore.value
     const correspondNova = !filtreNova.value || produit.nova === filtreNova.value
-    const correspondCategorie = !filtreCategories.value.length || filtreCategories.value.includes(produit.categorie)
-    const correspondMarque = !filtreMarques.value.length || filtreMarques.value.includes(produit.marque)
+    const correspondCategorie =
+      !filtreCategories.value.length || filtreCategories.value.includes(produit.categorie)
+    const correspondMarque =
+      !filtreMarques.value.length || filtreMarques.value.includes(produit.marque)
 
     return correspondNutri && correspondNova && correspondCategorie && correspondMarque
   }),
@@ -152,6 +161,14 @@ onBeforeUnmount(() => chargerProduitAvecDebounce.cancel())
 onMounted(chargerProduits)
 watch([unite, tri, ordre], chargerProduits)
 watch(recherche, chargerProduitAvecDebounce)
+
+// SI LA CATÉGORIE CHANGE PENDANT QU'ON EST SUR LA PAGE
+watch(
+  () => route.query.categorie,
+  (valeur) => {
+    filtreCategories.value = [].concat(valeur ?? []).map(String)
+  },
+)
 </script>
 
 <template>
@@ -171,8 +188,14 @@ watch(recherche, chargerProduitAvecDebounce)
       </div>
     </section>
 
-    <section class="container py-5" aria-labelledby="titre-liste-produits" :class="{ 'avec-barre': selection.length }">
-      <button type="button" class="bouton-filtres"
+    <section
+      class="container py-5"
+      aria-labelledby="titre-liste-produits"
+      :class="{ 'avec-barre': selection.length }"
+    >
+      <button
+        type="button"
+        class="bouton-filtres"
         :aria-expanded="filtresOuverts"
         aria-controls="colonne-filtres"
         @click="filtresOuverts = !filtresOuverts"
@@ -183,14 +206,18 @@ watch(recherche, chargerProduitAvecDebounce)
       </button>
 
       <div class="row g-4">
-        <aside id="colonne-filtres" class="col-12 col-lg-3 colonne-filtres"
+        <aside
+          id="colonne-filtres"
+          class="col-12 col-lg-3 colonne-filtres"
           :class="{ ouvert: filtresOuverts }"
           aria-label="Filtres"
         >
           <div class="filtres">
             <div class="filtres-header">
               <h2>Filtres</h2>
-              <button type="button" :disabled="!nbFiltres" @click="effacerFiltres">Tout effacer</button>
+              <button type="button" :disabled="!nbFiltres" @click="effacerFiltres">
+                Tout effacer
+              </button>
             </div>
 
             <h3>Nutri-Score</h3>
@@ -225,10 +252,14 @@ watch(recherche, chargerProduitAvecDebounce)
           <div class="filtres">
             <h3>Catégories</h3>
             <div class="chips">
-              <button v-for="categorie in CATEGORIES" :key="categorie.code"
+              <button
+                v-for="categorie in CATEGORIES"
+                :key="categorie.code"
                 type="button"
                 :class="{ active: filtreCategories.includes(categorie.code) }"
-                :disabled="!comptesCategories[categorie.code] && !filtreCategories.includes(categorie.code)"
+                :disabled="
+                  !comptesCategories[categorie.code] && !filtreCategories.includes(categorie.code)
+                "
                 @click="basculerCategorie(categorie.code)"
               >
                 {{ categorie.nom }}
@@ -240,7 +271,9 @@ watch(recherche, chargerProduitAvecDebounce)
           <div v-if="marquesDisponibles.length >= 2" class="filtres">
             <h3>Marques</h3>
             <div class="chips">
-              <button v-for="marque in marquesDisponibles" :key="marque.nom"
+              <button
+                v-for="marque in marquesDisponibles"
+                :key="marque.nom"
                 type="button"
                 :class="{ active: filtreMarques.includes(marque.nom) }"
                 @click="basculerMarque(marque.nom)"
@@ -295,11 +328,16 @@ watch(recherche, chargerProduitAvecDebounce)
             </button>
           </div>
 
-          <p v-if="chargement" role="status">Chargement...</p>
+          <div v-if="chargement" class="text-center py-5" role="status">
+            <div class="spinner-border" aria-hidden="true"></div>
+            <p class="mt-2">Chargement…</p>
+          </div>
 
           <div v-else-if="erreur" class="message" role="alert">
             <p>{{ erreur }}</p>
-            <button type="button" class="bouton-principal" @click="chargerProduits">Réessayer</button>
+            <button type="button" class="bouton-principal" @click="chargerProduits">
+              Réessayer
+            </button>
           </div>
 
           <p v-else-if="!produits.length" class="message">
@@ -308,7 +346,9 @@ watch(recherche, chargerProduitAvecDebounce)
 
           <div v-else-if="!produitsFiltres.length" class="message">
             <p>Aucun produit ne correspond à votre recherche ou vos filtres.</p>
-            <button type="button" class="bouton-secondaire" @click="effacerFiltres">Effacer les filtres</button>
+            <button type="button" class="bouton-secondaire" @click="effacerFiltres">
+              Effacer les filtres
+            </button>
           </div>
 
           <ul v-else class="liste">
@@ -317,14 +357,20 @@ watch(recherche, chargerProduitAvecDebounce)
               :key="produit.id"
               :class="['ligne', { cochee: selection.includes(produit.id) }]"
             >
-              <input type="checkbox" class="case"
+              <input
+                type="checkbox"
+                class="case"
                 :checked="selection.includes(produit.id)"
                 :disabled="selectionPleine && !selection.includes(produit.id)"
                 :aria-label="`Sélectionner ${produit.nom} pour la comparaison`"
                 @change="rechercheStore.basculerSelection(produit.id)"
               />
 
-              <router-link :to="`/produit/${produit.id}`" class="carte-lien" :aria-label="`Voir la fiche de ${produit.nom}`">
+              <router-link
+                :to="`/produit/${produit.id}`"
+                class="carte-lien"
+                :aria-label="`Voir la fiche de ${produit.nom}`"
+              >
                 <div :class="['vignette', { sans: !produit.image || imagesCassees[produit.id] }]">
                   <img
                     v-if="produit.image && !imagesCassees[produit.id]"
@@ -463,9 +509,15 @@ watch(recherche, chargerProduitAvecDebounce)
 }
 
 @media (max-width: 991px) {
-  .bouton-filtres { display: inline-flex; }
-  .colonne-filtres { display: none; }
-  .colonne-filtres.ouvert { display: block; }
+  .bouton-filtres {
+    display: inline-flex;
+  }
+  .colonne-filtres {
+    display: none;
+  }
+  .colonne-filtres.ouvert {
+    display: block;
+  }
 }
 
 @media (min-width: 992px) {
@@ -671,8 +723,12 @@ button:disabled {
   border-bottom: 1px solid var(--bordure);
 }
 
-.ligne:last-child { border-bottom: 0; }
-.ligne:hover { background: #fffaf6; }
+.ligne:last-child {
+  border-bottom: 0;
+}
+.ligne:hover {
+  background: #fffaf6;
+}
 
 .ligne.cochee {
   background: var(--creme);
@@ -800,12 +856,24 @@ button:disabled {
   font-weight: bold;
 }
 
-.score { color: white; }
-.score.nutri-A { background: var(--nutri-A); }
-.score.nutri-B { background: var(--nutri-B); }
-.score.nutri-C { background: var(--nutri-C); }
-.score.nutri-D { background: var(--nutri-D); }
-.score.nutri-E { background: var(--nutri-E); }
+.score {
+  color: white;
+}
+.score.nutri-A {
+  background: var(--nutri-A);
+}
+.score.nutri-B {
+  background: var(--nutri-B);
+}
+.score.nutri-C {
+  background: var(--nutri-C);
+}
+.score.nutri-D {
+  background: var(--nutri-D);
+}
+.score.nutri-E {
+  background: var(--nutri-E);
+}
 
 .score.nutri-inconnu {
   background: #e8ddd3;
@@ -883,8 +951,12 @@ a:focus-visible {
     align-items: flex-start;
   }
 
-  .ligne { flex-wrap: wrap; }
-  .carte-lien { flex-basis: calc(100% - 38px); }
+  .ligne {
+    flex-wrap: wrap;
+  }
+  .carte-lien {
+    flex-basis: calc(100% - 38px);
+  }
 
   .indicateurs {
     width: 100%;
@@ -898,6 +970,8 @@ a:focus-visible {
     padding: 12px 16px;
   }
 
-  .barre-actions { justify-content: space-between; }
+  .barre-actions {
+    justify-content: space-between;
+  }
 }
 </style>
