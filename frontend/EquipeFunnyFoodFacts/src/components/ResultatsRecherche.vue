@@ -1,12 +1,11 @@
 <script setup>
-import { computed, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { MAX_COMPARAISON } from '../config'
 import { useRechercheStore } from '../stores/recherche'
 import { ALLERGENES, CATEGORIES, nomCategorie } from '../utils/produits'
 import { useFavorisStore } from '../plugins/favoris/stores/favoris'
-import { estExtensionInstallee, estExtensionActive, } from '../plugins/gestionnaire'
-import { nomCategorie } from '../utils/produits'
+import { estExtensionInstallee, estExtensionActive } from '../plugins/gestionnaire'
 
 const store = useRechercheStore()
 const favorisStore = useFavorisStore()
@@ -18,9 +17,12 @@ const favorisDisponible = computed(() =>
 
 const {
   resultats, chargement, erreur, requete, selection, selectionPleine,
+  filtres, marques, comptes, allergenesDisponibles, nbFiltres,
 } = storeToRefs(store)
 
+const filtresOuverts = ref(false)
 const imagesCassees = reactive({})
+
 const titre = computed(() => {
   if (chargement.value) return 'Recherche en cours…'
   const n = resultats.value.length
@@ -39,12 +41,15 @@ const titre = computed(() => {
     </button>
 
     <div class="row g-4">
+      <!-- Colonne des filtres -->
       <aside id="colonne-filtres" class="col-12 col-lg-3 colonne-filtres" :class="{ ouvert: filtresOuverts }"
         aria-label="Filtres">
         <div class="filtres">
           <div class="filtres-header">
             <h2>Filtres</h2>
-            <button type="button" :disabled="!nbFiltres" @click="store.effacerFiltres">Tout effacer</button>
+            <button type="button" :disabled="!nbFiltres" @click="store.effacerFiltres">
+              Tout effacer
+            </button>
           </div>
 
           <h3>Nutri-Score</h3>
@@ -66,6 +71,7 @@ const titre = computed(() => {
           </div>
         </div>
 
+        <!-- Allergènes -->
         <div v-if="allergenesDisponibles" class="filtres">
           <h3>Exclure les allergènes</h3>
           <div class="chips">
@@ -78,19 +84,23 @@ const titre = computed(() => {
           </div>
         </div>
 
+        <!-- Catégories -->
         <div class="filtres">
           <h3>Catégories</h3>
           <div class="chips">
             <button v-for="categorie in CATEGORIES" :key="categorie.code" type="button"
-              :class="{ active: filtres.categories.includes(categorie.code) }"
-              :disabled="!comptes.categories[categorie.code] && !filtres.categories.includes(categorie.code)"
-              @click="store.basculer('categories', categorie.code)">
+              :class="{ active: filtres.categories.includes(categorie.code) }" :disabled="!comptes.categories[categorie.code] &&
+                !filtres.categories.includes(categorie.code)
+                " @click="store.basculer('categories', categorie.code)">
               {{ categorie.nom }}
-              <span class="nb">{{ comptes.categories[categorie.code] ?? 0 }}</span>
+              <span class="nb">
+                {{ comptes.categories[categorie.code] ?? 0 }}
+              </span>
             </button>
           </div>
         </div>
 
+        <!-- Marques -->
         <div v-if="marques.length >= 2" class="filtres">
           <h3>Marques</h3>
           <div class="chips">
@@ -103,146 +113,160 @@ const titre = computed(() => {
         </div>
       </aside>
 
+      <!-- Résultats de recherche -->
       <section class="col-12 col-lg-9" aria-labelledby="titre-resultats">
         <div class="resultats-header">
           <h2 id="titre-resultats">{{ titre }}</h2>
+
           <label class="tri">
             Trier par
             <select v-model="store.tri">
               <option value="pertinence">Pertinence</option>
               <option value="nutriscore">Nutri-Score (A à E)</option>
               <option value="nom">Nom (A–Z)</option>
+              <option value="marque">Marque</option>
             </select>
           </label>
         </div>
 
-        <p class="visually-hidden" role="status" aria-live="polite">{{ erreur ? '' : titre }}</p>
+        <p class="visually-hidden" role="status" aria-live="polite">
+          {{ erreur ? '' : titre }}
+        </p>
 
         <ul v-if="resultats.length" class="liste">
-          <li v-for="produit in resultats" :key="produit.id"
-            :class="['ligne', { cochee: selection.includes(produit.id) }]">
-            <input type="checkbox" class="case" :checked="selection.includes(produit.id)"
-              :disabled="selectionPleine && !selection.includes(produit.id)"
-              :aria-label="`Sélectionner ${produit.nom} pour la comparaison`"
+          <li v-for="produit in resultats" :key="produit.id" :class="[
+            'ligne',
+            { cochee: selection.includes(produit.id) }
+          ]">
+            <!-- Sélection pour la comparaison -->
+            <input type="checkbox" class="case" :checked="selection.includes(produit.id)" :disabled="selectionPleine && !selection.includes(produit.id)
+              " :aria-label="`Sélectionner ${produit.nom} pour la comparaison`"
               @change="store.basculerSelection(produit.id)" />
 
+            <!-- Favoris -->
             <button v-if="favorisDisponible" type="button" class="bouton-favori"
               :class="{ actif: favorisStore.estFavori(produit.id) }" :aria-label="favorisStore.estFavori(produit.id)
-                ? `Retirer ${produit.nom} des favoris`
-                : `Ajouter ${produit.nom} aux favoris`" :aria-pressed="favorisStore.estFavori(produit.id)"
-              @click="favorisStore.basculer(produit.id)">
+                  ? `Retirer ${produit.nom} des favoris`
+                  : `Ajouter ${produit.nom} aux favoris`
+                " :aria-pressed="favorisStore.estFavori(produit.id)" @click="favorisStore.basculer(produit.id)">
               {{ favorisStore.estFavori(produit.id) ? '♥' : '♡' }}
             </button>
 
+            <!-- Carte du produit -->
             <router-link :to="`/produit/${produit.id}`" class="carte-lien"
               :aria-label="`Voir la fiche de ${produit.nom}`">
-              <div :class="['vignette', { sans: !produit.image || imagesCassees[produit.id] }]">
+              <div :class="[
+                'vignette',
+                {
+                  sans: !produit.image || imagesCassees[produit.id]
+                }
+              ]">
                 <img v-if="produit.image && !imagesCassees[produit.id]" :src="produit.image" :alt="produit.nom"
                   loading="lazy" @error="imagesCassees[produit.id] = true" />
                 <span v-else>Aucune image</span>
               </div>
 
               <div class="infos">
-                <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
+                <p v-if="produit.marque" class="marque">
+                  {{ produit.marque }}
+                </p>
+
                 <h3>{{ produit.nom }}</h3>
-                <p v-if="produit.details" class="details">{{ produit.details }}</p>
-    <section aria-labelledby="titre-resultats">
-      <div class="resultats-header">
-        <h2 id="titre-resultats">{{ titre }}</h2>
 
-        <label class="tri">
-          Trier par
-          <select v-model="store.tri">
-            <option value="pertinence">Pertinence</option>
-            <option value="nutriscore">Nutri-Score (A à E)</option>
-            <option value="nom">Nom (A–Z)</option>
-            <option value="marque">Marque</option>
-          </select>
-        </label>
-      </div>
+                <p v-if="produit.details" class="details">
+                  {{ produit.details }}
+                </p>
 
-      <p class="visually-hidden" role="status" aria-live="polite">{{ erreur ? '' : titre }}</p>
-
-      <ul v-if="resultats.length" class="liste">
-        <li v-for="produit in resultats" :key="produit.id" :class="['ligne', { cochee: selection.includes(produit.id) }]" >
-          <input type="checkbox" class="case"
-            :checked="selection.includes(produit.id)"
-            :disabled="selectionPleine && !selection.includes(produit.id)"
-            :aria-label="`Sélectionner ${produit.nom} pour la comparaison`"
-            @change="store.basculerSelection(produit.id)"
-          />
-
-          <router-link :to="`/produit/${produit.id}`" class="carte-lien" :aria-label="`Voir la fiche de ${produit.nom}`">
-            <div :class="['vignette', { sans: !produit.image || imagesCassees[produit.id] }]">
-              <img
-                v-if="produit.image && !imagesCassees[produit.id]"
-                :src="produit.image"
-                :alt="produit.nom"
-                loading="lazy"
-                @error="imagesCassees[produit.id] = true"
-              />
-              <span v-else>Aucune image</span>
-            </div>
-
-            <div class="infos">
-              <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
-              <h3>{{ produit.nom }}</h3>
-              <p v-if="produit.details" class="details">{{ produit.details }}</p>
-
-              <span v-if="nomCategorie(produit.categorieCode)" class="etiquette">
-                {{ nomCategorie(produit.categorieCode) }}
-              </span>
-            </div>
-
-            <div class="indicateurs">
-              <div class="indic">
-                <span :class="['score', 'nutri-' + (produit.nutriScore || 'inconnu')]">
-                  {{ produit.nutriScore || '?' }}
+                <span v-if="nomCategorie(produit.categorieCode)" class="etiquette">
+                  {{ nomCategorie(produit.categorieCode) }}
                 </span>
-                <small>Nutri-Score</small>
               </div>
-              <div class="indic">
-                <span class="nova">{{ produit.nova || '–' }}</span>
-                <small>NOVA</small>
+
+              <div class="indicateurs">
+                <div class="indic">
+                  <span :class="[
+                    'score',
+                    'nutri-' + (produit.nutriScore || 'inconnu')
+                  ]">
+                    {{ produit.nutriScore || '?' }}
+                  </span>
+                  <small>Nutri-Score</small>
+                </div>
+
+                <div class="indic">
+                  <span class="nova">
+                    {{ produit.nova || '–' }}
+                  </span>
+                  <small>NOVA</small>
+                </div>
               </div>
-            </div>
-          </router-link>
-        </li>
-      </ul>
+            </router-link>
+          </li>
+        </ul>
 
-      <div v-else-if="chargement" class="vide">Chargement des produits…</div>
+        <!-- Chargement -->
+        <div v-else-if="chargement" class="vide">
+          Chargement des produits…
+        </div>
 
-      <div v-else-if="erreur" class="vide" role="alert">
-        <p>{{ erreur }}</p>
-        <button type="button" class="btn-secondaire" @click="store.charger()">Réessayer</button>
-      </div>
+        <!-- Erreur -->
+        <div v-else-if="erreur" class="vide" role="alert">
+          <p>{{ erreur }}</p>
+          <button type="button" class="btn-secondaire" @click="store.charger()">
+            Réessayer
+          </button>
+        </div>
 
-      <div v-else class="vide">
-        <p>
-          <strong v-if="requete">Aucun résultat pour « {{ requete }} ».</strong>
-          <strong v-else>Aucun produit disponible pour le moment.</strong>
-        </p>
-        <p v-if="requete" class="conseil">Vérifiez l’orthographe ou essayez un mot plus court.</p>
-      </div>
-    </section>
+        <!-- Aucun résultat -->
+        <div v-else class="vide">
+          <p>
+            <strong v-if="requete">
+              Aucun résultat pour « {{ requete }} ».
+            </strong>
+            <strong v-else>
+              Aucun produit disponible pour le moment.
+            </strong>
+          </p>
+
+          <p v-if="requete" class="conseil">
+            Vérifiez l’orthographe ou essayez un mot plus court.
+          </p>
+        </div>
+      </section>
+    </div>
 
     <!-- Barre de comparaison -->
     <div v-if="selection.length" class="barre-comparaison" role="status">
       <div class="barre-infos">
         <span>
           {{ selection.length }}
-          {{ selection.length > 1 ? 'produits sélectionnés' : 'produit sélectionné' }}
+          {{
+            selection.length > 1
+              ? 'produits sélectionnés'
+              : 'produit sélectionné'
+          }}
         </span>
-        <small v-if="selectionPleine">Maximum de {{ MAX_COMPARAISON }} produits atteint</small>
-        <small v-else>Sélectionnez {{ MAX_COMPARAISON }} produits pour comparer</small>
+
+        <small v-if="selectionPleine">
+          Maximum de {{ MAX_COMPARAISON }} produits atteint
+        </small>
+
+        <small v-else>
+          Sélectionnez {{ MAX_COMPARAISON }} produits pour comparer
+        </small>
       </div>
 
       <div class="barre-actions">
-        <router-link v-if="selectionPleine" :to="{ name: 'comparer', query: { codes: selection.join(',') } }"
-          class="comparer">
+        <router-link v-if="selectionPleine" :to="{
+          name: 'comparer',
+          query: { codes: selection.join(',') }
+        }" class="comparer">
           Comparer côte à côte →
         </router-link>
-        <span v-else class="comparer desactive" aria-disabled="true">Comparer côte à côte →</span>
+
+        <span v-else class="comparer desactive" aria-disabled="true">
+          Comparer côte à côte →
+        </span>
       </div>
     </div>
   </div>
