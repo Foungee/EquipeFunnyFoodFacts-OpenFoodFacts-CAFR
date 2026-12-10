@@ -5,9 +5,7 @@ import { MAX_COMPARAISON } from '../config'
 import { useRechercheStore } from '../stores/recherche'
 
 const store = useRechercheStore()
-const {
-  resultats, chargement, erreur, requete, selection, selectionPleine,
-} = storeToRefs(store)
+const { resultats, chargement, erreur, requete, selection, selectionPleine } = storeToRefs(store)
 
 const imagesCassees = reactive({})
 const titre = computed(() => {
@@ -38,15 +36,25 @@ const titre = computed(() => {
       <p class="visually-hidden" role="status" aria-live="polite">{{ erreur ? '' : titre }}</p>
 
       <ul v-if="resultats.length" class="liste">
-        <li v-for="produit in resultats" :key="produit.id" :class="['ligne', { cochee: selection.includes(produit.id) }]" >
-          <input type="checkbox" class="case"
+        <li
+          v-for="produit in resultats"
+          :key="produit.id"
+          :class="['ligne', { cochee: selection.includes(produit.id) }]"
+        >
+          <input
+            type="checkbox"
+            class="case"
             :checked="selection.includes(produit.id)"
             :disabled="selectionPleine && !selection.includes(produit.id)"
             :aria-label="`Sélectionner ${produit.nom} pour la comparaison`"
             @change="store.basculerSelection(produit.id)"
           />
 
-          <router-link :to="`/produit/${produit.id}`" class="carte-lien" :aria-label="`Voir la fiche de ${produit.nom}`">
+          <router-link
+            :to="`/produit/${produit.id}`"
+            class="carte-lien"
+            :aria-label="`Voir la fiche de ${produit.nom}`"
+          >
             <div :class="['vignette', { sans: !produit.image || imagesCassees[produit.id] }]">
               <img
                 v-if="produit.image && !imagesCassees[produit.id]"
@@ -66,6 +74,11 @@ const titre = computed(() => {
               <span v-if="nomCategorie(produit.categorieCode)" class="etiquette">
                 {{ nomCategorie(produit.categorieCode) }}
               </span>
+              <p class="valeurs">
+                Pour 100 {{ produit.unite }} : sodium {{ formaterNombre(produit.sodium) }} mg ·
+                calories {{ formaterNombre(produit.calories) }} kcal · protéines
+                {{ formaterNombre(produit.proteines) }} g
+              </p>
             </div>
 
             <div class="indicateurs">
@@ -177,8 +190,12 @@ const titre = computed(() => {
   border-bottom: 1px solid var(--bordure);
 }
 
-.ligne:last-child { border-bottom: 0; }
-.ligne:hover { background: #fffaf6; }
+.ligne:last-child {
+  border-bottom: 0;
+}
+.ligne:hover {
+  background: #fffaf6;
+}
 
 .ligne.cochee {
   background: var(--creme);
@@ -274,6 +291,12 @@ const titre = computed(() => {
   white-space: nowrap;
 }
 
+.valeurs {
+  margin: 8px 0 0;
+  color: var(--texte-doux);
+  font-size: 13px;
+}
+
 .indicateurs {
   display: flex;
   flex-shrink: 0;
@@ -306,12 +329,24 @@ const titre = computed(() => {
   font-weight: bold;
 }
 
-.score { color: white; }
-.score.nutri-A { background: var(--nutri-A); }
-.score.nutri-B { background: var(--nutri-B); }
-.score.nutri-C { background: var(--nutri-C); }
-.score.nutri-D { background: var(--nutri-D); }
-.score.nutri-E { background: var(--nutri-E); }
+.score {
+  color: white;
+}
+.score.nutri-A {
+  background: var(--nutri-A);
+}
+.score.nutri-B {
+  background: var(--nutri-B);
+}
+.score.nutri-C {
+  background: var(--nutri-C);
+}
+.score.nutri-D {
+  background: var(--nutri-D);
+}
+.score.nutri-E {
+  background: var(--nutri-E);
+}
 
 .score.nutri-inconnu {
   background: #e8ddd3;
@@ -332,9 +367,16 @@ const titre = computed(() => {
   color: var(--texte-doux);
 }
 
-.vide p { margin: 0; }
-.vide strong { color: var(--brun); }
-.vide .conseil { margin-top: 8px; line-height: 1.5; }
+.vide p {
+  margin: 0;
+}
+.vide strong {
+  color: var(--brun);
+}
+.vide .conseil {
+  margin-top: 8px;
+  line-height: 1.5;
+}
 
 .btn-secondaire {
   margin-top: 16px;
@@ -348,7 +390,9 @@ const titre = computed(() => {
   cursor: pointer;
 }
 
-.btn-secondaire:hover { background: var(--creme); }
+.btn-secondaire:hover {
+  background: var(--creme);
+}
 
 .barre-comparaison {
   position: fixed;
@@ -423,10 +467,16 @@ a:focus-visible {
     align-items: flex-start;
   }
 
-  .resultats-header h2 { font-size: 22px; }
+  .resultats-header h2 {
+    font-size: 22px;
+  }
 
-  .ligne { flex-wrap: wrap; }
-  .carte-lien { flex-basis: calc(100% - 38px); }
+  .ligne {
+    flex-wrap: wrap;
+  }
+  .carte-lien {
+    flex-basis: calc(100% - 38px);
+  }
 
   .indicateurs {
     width: 100%;
@@ -440,6 +490,8 @@ a:focus-visible {
     padding: 12px 16px;
   }
 
-  .barre-actions { justify-content: space-between; }
+  .barre-actions {
+    justify-content: space-between;
+  }
 }
 </style>

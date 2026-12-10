@@ -142,6 +142,11 @@ function effacerFiltres() {
   filtreMarques.value = []
 }
 
+function formaterNombre(valeur) {
+  if (valeur == null) return '—'
+  return Number(valeur).toLocaleString('fr-CA', { maximumFractionDigits: 2 })
+}
+
 const produitsFiltres = computed(() =>
   produits.value.filter((produit) => {
     const correspondNutri = !filtreNutriScore.value || produit.nutriScore === filtreNutriScore.value
@@ -182,7 +187,7 @@ watch(
           id="recherche-produits"
           v-model="recherche"
           type="search"
-          placeholder="Rechercher par nom, marque ou catégorie…"
+          placeholder="Rechercher par nom"
           autocomplete="off"
         />
       </div>
@@ -288,32 +293,33 @@ watch(
         <div class="col-12 col-lg-9">
           <div class="entete-liste">
             <div class="controles-tri">
-              <label>
-                Unité
+              <label class="champ">
+                <span class="champ-nom">Unité</span>
                 <select v-model="unite">
                   <option value="g">Pour 100 g</option>
                   <option value="ml">Pour 100 ml</option>
                 </select>
               </label>
-              <label>
-                Trier par
+
+              <label class="champ">
+                <span class="champ-nom">Trier par</span>
                 <select v-model="tri">
                   <option value="az">Nom (A-Z)</option>
-                  <option value="marque">Marque</option>
                   <option value="sodium">Sodium</option>
                   <option value="calories">Calories</option>
                   <option value="proteines">Protéines</option>
                 </select>
               </label>
-              <label>
-                Ordre
+
+              <label class="champ">
+                <span class="champ-nom">Ordre</span>
                 <select v-model="ordre">
-                  <option value="asc">A-Z</option>
-                  <option value="desc">Z-A</option>
+                  <option value="asc">Croissant</option>
+                  <option value="desc">Décroissant</option>
                 </select>
               </label>
             </div>
-            <h2 id="titre-liste-produits">
+            <h2 id="titre-liste-produits" v-show="!chargement">
               {{ produitsFiltres.length }}
               {{ produitsFiltres.length > 1 ? 'produits' : 'produit' }}
               {{ recherche.trim() ? 'trouvé(s)' : 'disponible(s)' }}
@@ -324,7 +330,7 @@ watch(
               :disabled="chargement"
               @click="chargerProduits"
             >
-              {{ chargement ? 'Chargement…' : 'Actualiser' }}
+              Actualiser
             </button>
           </div>
 
@@ -390,6 +396,12 @@ watch(
                   <span v-if="nomCategorie(produit.categorie)" class="etiquette">
                     {{ nomCategorie(produit.categorie) }}
                   </span>
+
+                  <p class="valeurs">
+                    Pour 100 {{ produit.unite }} : sodium {{ formaterNombre(produit.sodium) }} mg ·
+                    calories {{ formaterNombre(produit.calories) }} kcal · protéines
+                    {{ formaterNombre(produit.proteines) }} g
+                  </p>
                 </div>
 
                 <div class="indicateurs">
@@ -655,18 +667,61 @@ watch(
 .controles-tri {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  color: var(--texte-doux);
-  font-size: 14px;
+  gap: 14px;
 }
 
-.controles-tri select {
-  margin-left: 6px;
-  padding: 8px 10px;
-  border: 1px solid #e8c9b7;
-  border-radius: 10px;
-  background: white;
+.champ {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.champ-nom {
+  color: var(--texte-doux);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.champ select {
+  min-width: 150px;
+  padding: 10px 40px 10px 14px;
+  border: 1px solid var(--bordure);
+  border-radius: 12px;
+  appearance: none;
+  background-color: white;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23532509' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 12px;
+  color: var(--brun);
   font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.champ select:hover {
+  border-color: var(--orange);
+}
+
+.champ select:focus-visible {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px rgba(245, 130, 32, 0.25);
+}
+
+@media (max-width: 780px) {
+  .champ {
+    flex: 1;
+    min-width: 140px;
+  }
+
+  .champ select {
+    width: 100%;
+  }
 }
 
 .bouton-secondaire,
@@ -824,6 +879,12 @@ button:disabled {
   white-space: nowrap;
 }
 
+.valeurs {
+  margin: 8px 0 0;
+  color: var(--texte-doux);
+  font-size: 13px;
+}
+
 .indicateurs {
   display: flex;
   flex-shrink: 0;
@@ -945,6 +1006,8 @@ a:focus-visible {
   outline-color: white;
 }
 
+
+
 @media (max-width: 780px) {
   .entete-liste {
     flex-direction: column;
@@ -952,15 +1015,36 @@ a:focus-visible {
   }
 
   .ligne {
-    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 12px;
   }
+
+  .case {
+    margin-top: 4px;
+  }
+
   .carte-lien {
-    flex-basis: calc(100% - 38px);
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .vignette {
+    width: 72px;
+    height: 72px;
+  }
+
+  .infos {
+    flex: 1 1 calc(100% - 90px);
+  }
+
+  .infos h3 {
+    font-size: 17px;
   }
 
   .indicateurs {
-    width: 100%;
-    justify-content: flex-end;
+    flex-basis: 100%;
+    justify-content: flex-start;
   }
 
   .barre-comparaison {
@@ -973,5 +1057,6 @@ a:focus-visible {
   .barre-actions {
     justify-content: space-between;
   }
+
 }
 </style>
