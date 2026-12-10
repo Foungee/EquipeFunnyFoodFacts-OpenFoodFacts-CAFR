@@ -3,7 +3,6 @@ import { computed, reactive } from 'vue'
 import { storeToRefs } from 'pinia'
 import { MAX_COMPARAISON } from '../config'
 import { useRechercheStore } from '../stores/recherche'
-import { nomCategorie } from '../utils/produits'
 
 const store = useRechercheStore()
 const {
