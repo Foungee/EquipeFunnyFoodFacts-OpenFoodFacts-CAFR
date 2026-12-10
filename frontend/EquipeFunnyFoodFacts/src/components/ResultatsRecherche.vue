@@ -1,11 +1,12 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive } from 'vue'
 import { storeToRefs } from 'pinia'
 import { MAX_COMPARAISON } from '../config'
 import { useRechercheStore } from '../stores/recherche'
 import { ALLERGENES, CATEGORIES, nomCategorie } from '../utils/produits'
 import { useFavorisStore } from '../plugins/favoris/stores/favoris'
 import { estExtensionInstallee, estExtensionActive, } from '../plugins/gestionnaire'
+import { nomCategorie } from '../utils/produits'
 
 const store = useRechercheStore()
 const favorisStore = useFavorisStore()
@@ -16,11 +17,9 @@ const favorisDisponible = computed(() =>
 )
 
 const {
-  filtres, comptes, marques, allergenesDisponibles, nbFiltres,
-  resultats, produits, chargement, erreur, requete, selection, selectionPleine,
+  resultats, chargement, erreur, requete, selection, selectionPleine,
 } = storeToRefs(store)
 
-const filtresOuverts = ref(false)
 const imagesCassees = reactive({})
 const titre = computed(() => {
   if (chargement.value) return 'Recherche en cours…'
@@ -151,49 +150,85 @@ const titre = computed(() => {
                 <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
                 <h3>{{ produit.nom }}</h3>
                 <p v-if="produit.details" class="details">{{ produit.details }}</p>
+    <section aria-labelledby="titre-resultats">
+      <div class="resultats-header">
+        <h2 id="titre-resultats">{{ titre }}</h2>
 
-                <span v-if="nomCategorie(produit.categorieCode)" class="etiquette">
-                  {{ nomCategorie(produit.categorieCode) }}
+        <label class="tri">
+          Trier par
+          <select v-model="store.tri">
+            <option value="pertinence">Pertinence</option>
+            <option value="nutriscore">Nutri-Score (A à E)</option>
+            <option value="nom">Nom (A–Z)</option>
+            <option value="marque">Marque</option>
+          </select>
+        </label>
+      </div>
+
+      <p class="visually-hidden" role="status" aria-live="polite">{{ erreur ? '' : titre }}</p>
+
+      <ul v-if="resultats.length" class="liste">
+        <li v-for="produit in resultats" :key="produit.id" :class="['ligne', { cochee: selection.includes(produit.id) }]" >
+          <input type="checkbox" class="case"
+            :checked="selection.includes(produit.id)"
+            :disabled="selectionPleine && !selection.includes(produit.id)"
+            :aria-label="`Sélectionner ${produit.nom} pour la comparaison`"
+            @change="store.basculerSelection(produit.id)"
+          />
+
+          <router-link :to="`/produit/${produit.id}`" class="carte-lien" :aria-label="`Voir la fiche de ${produit.nom}`">
+            <div :class="['vignette', { sans: !produit.image || imagesCassees[produit.id] }]">
+              <img
+                v-if="produit.image && !imagesCassees[produit.id]"
+                :src="produit.image"
+                :alt="produit.nom"
+                loading="lazy"
+                @error="imagesCassees[produit.id] = true"
+              />
+              <span v-else>Aucune image</span>
+            </div>
+
+            <div class="infos">
+              <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
+              <h3>{{ produit.nom }}</h3>
+              <p v-if="produit.details" class="details">{{ produit.details }}</p>
+
+              <span v-if="nomCategorie(produit.categorieCode)" class="etiquette">
+                {{ nomCategorie(produit.categorieCode) }}
+              </span>
+            </div>
+
+            <div class="indicateurs">
+              <div class="indic">
+                <span :class="['score', 'nutri-' + (produit.nutriScore || 'inconnu')]">
+                  {{ produit.nutriScore || '?' }}
                 </span>
+                <small>Nutri-Score</small>
               </div>
-
-              <div class="indicateurs">
-                <div class="indic">
-                  <span :class="['score', 'nutri-' + (produit.nutriScore || 'inconnu')]">
-                    {{ produit.nutriScore || '?' }}
-                  </span>
-                  <small>Nutri-Score</small>
-                </div>
-                <div class="indic">
-                  <span class="nova">{{ produit.nova || '–' }}</span>
-                  <small>NOVA</small>
-                </div>
+              <div class="indic">
+                <span class="nova">{{ produit.nova || '–' }}</span>
+                <small>NOVA</small>
               </div>
-            </router-link>
-          </li>
-        </ul>
+            </div>
+          </router-link>
+        </li>
+      </ul>
 
-        <div v-else-if="chargement" class="vide">Chargement des produits…</div>
+      <div v-else-if="chargement" class="vide">Chargement des produits…</div>
 
-        <div v-else-if="erreur" class="vide" role="alert">
-          <p>{{ erreur }}</p>
-          <button type="button" class="btn-secondaire" @click="store.charger()">Réessayer</button>
-        </div>
+      <div v-else-if="erreur" class="vide" role="alert">
+        <p>{{ erreur }}</p>
+        <button type="button" class="btn-secondaire" @click="store.charger()">Réessayer</button>
+      </div>
 
-        <div v-else-if="!produits.length" class="vide">
-          <p>
-            <strong v-if="requete">Aucun résultat pour « {{ requete }} ».</strong>
-            <strong v-else>Aucun produit disponible pour le moment.</strong>
-          </p>
-          <p v-if="requete" class="conseil">Vérifiez l’orthographe ou essayez un mot plus court.</p>
-        </div>
-
-        <div v-else class="vide">
-          <p><strong>Aucun produit ne correspond à vos filtres.</strong></p>
-          <button type="button" class="btn-secondaire" @click="store.effacerFiltres">Effacer les filtres</button>
-        </div>
-      </section>
-    </div>
+      <div v-else class="vide">
+        <p>
+          <strong v-if="requete">Aucun résultat pour « {{ requete }} ».</strong>
+          <strong v-else>Aucun produit disponible pour le moment.</strong>
+        </p>
+        <p v-if="requete" class="conseil">Vérifiez l’orthographe ou essayez un mot plus court.</p>
+      </div>
+    </section>
 
     <!-- Barre de comparaison -->
     <div v-if="selection.length" class="barre-comparaison" role="status">
@@ -412,7 +447,6 @@ const titre = computed(() => {
   font: inherit;
 }
 
-/* ---------- Liste des produits ---------- */
 .liste {
   margin: 0;
   padding: 0;
@@ -557,7 +591,6 @@ const titre = computed(() => {
   white-space: nowrap;
 }
 
-/* ---------- Nutri-Score, NOVA ---------- */
 .indicateurs {
   display: flex;
   flex-shrink: 0;
@@ -625,7 +658,6 @@ const titre = computed(() => {
   color: var(--brun);
 }
 
-/* --Messages (vide, erreur, chargement)--- */
 .vide {
   padding: 30px;
   border: 1px dashed var(--bordure-forte);
@@ -663,7 +695,6 @@ const titre = computed(() => {
   background: var(--creme);
 }
 
-/* --- Barre de comparaison-- */
 .barre-comparaison {
   position: fixed;
   right: 0;
@@ -719,7 +750,6 @@ const titre = computed(() => {
   pointer-events: none;
 }
 
-/* ---------- Accessibilité ---------- */
 button:focus-visible,
 select:focus-visible,
 input:focus-visible,
@@ -732,7 +762,6 @@ a:focus-visible {
   outline-color: white;
 }
 
-/* ---------- Mobile ---------- */
 @media (max-width: 780px) {
   .resultats-header {
     flex-direction: column;

@@ -30,7 +30,12 @@ const attributs = [
 ]
 
 function valeur(v, unite) {
-  return v === null || v === undefined ? 'Non disponible' : `${v} ${unite}`
+  return v === null || v === undefined ? 'Non disponible' : `${formaterNombre(v)} ${unite}`
+}
+
+function formaterNombre(valeur) {
+  if (valeur == null) return '—'
+  return Number(valeur).toLocaleString('fr-CA', { maximumFractionDigits: 2 })
 }
 </script>
 
