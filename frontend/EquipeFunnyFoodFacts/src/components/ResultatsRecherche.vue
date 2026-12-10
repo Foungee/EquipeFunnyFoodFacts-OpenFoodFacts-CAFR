@@ -5,7 +5,7 @@ import { MAX_COMPARAISON } from '../config'
 import { useRechercheStore } from '../stores/recherche'
 import { ALLERGENES, CATEGORIES, nomCategorie } from '../utils/produits'
 import { useFavorisStore } from '../plugins/favoris/stores/favoris'
-import { estExtensionInstallee, estExtensionActive } from '../plugins/gestionnaire'
+import { estExtensionInstallee, estExtensionActive, } from '../plugins/gestionnaire'
 
 const store = useRechercheStore()
 const favorisStore = useFavorisStore()
