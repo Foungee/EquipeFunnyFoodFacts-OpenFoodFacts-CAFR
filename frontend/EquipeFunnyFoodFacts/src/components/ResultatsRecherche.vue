@@ -40,7 +40,6 @@ const titre = computed(() => {
     </button>
 
     <div class="row g-4">
-      <!-- Filtres -->
       <aside id="colonne-filtres" class="col-12 col-lg-3 colonne-filtres" :class="{ ouvert: filtresOuverts }"
         aria-label="Filtres">
         <div class="filtres">
@@ -105,18 +104,15 @@ const titre = computed(() => {
         </div>
       </aside>
 
-      <!-- Résultats -->
       <section class="col-12 col-lg-9" aria-labelledby="titre-resultats">
         <div class="resultats-header">
           <h2 id="titre-resultats">{{ titre }}</h2>
-
           <label class="tri">
             Trier par
             <select v-model="store.tri">
               <option value="pertinence">Pertinence</option>
               <option value="nutriscore">Nutri-Score (A à E)</option>
               <option value="nom">Nom (A–Z)</option>
-              <option value="marque">Marque</option>
             </select>
           </label>
         </div>
