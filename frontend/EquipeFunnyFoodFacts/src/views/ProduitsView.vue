@@ -142,6 +142,11 @@ function effacerFiltres() {
   filtreMarques.value = []
 }
 
+function formaterNombre(valeur) {
+  if (valeur == null) return '—'
+  return Number(valeur).toLocaleString('fr-CA', { maximumFractionDigits: 2 })
+}
+
 const produitsFiltres = computed(() =>
   produits.value.filter((produit) => {
     const correspondNutri = !filtreNutriScore.value || produit.nutriScore === filtreNutriScore.value
