@@ -19,14 +19,14 @@ import { estPluginActif } from './plugins/gestionnaire'
           Contribuer
         </a>
 
-          <RouterLink to="/resultat">Comparateur</RouterLink>
+        <RouterLink to="/resultat">Comparateur</RouterLink>
         <a href="https://ca.openfoodfacts.org/data" target="_blank" rel="noopener noreferrer">
           Données ouvertes
         </a>
         <RouterLink v-if="estPluginActif('comparaison')" to="/comparer">
-  plugin Comparaison
-</RouterLink>
-<RouterLink to="/plugins">Gérer les fonctionnalités</RouterLink>
+          plugin Comparaison
+        </RouterLink>
+        <RouterLink to="/plugins">Gérer les fonctionnalités</RouterLink>
       </nav>
 
       <span class="region">🇨🇦 Québec, Canada · FR</span>
