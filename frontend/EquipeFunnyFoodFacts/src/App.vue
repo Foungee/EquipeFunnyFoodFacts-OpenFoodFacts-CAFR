@@ -18,8 +18,8 @@ import { estPluginActif } from './plugins/gestionnaire'
         <a href="https://ca.openfoodfacts.org/contribute" target="_blank" rel="noopener noreferrer">
           Contribuer
         </a>
-
-        <RouterLink to="/resultat">Comparateur</RouterLink>
+          
+          <RouterLink to="/comparer">Comparateur</RouterLink>
         <a href="https://ca.openfoodfacts.org/data" target="_blank" rel="noopener noreferrer">
           Données ouvertes
         </a>

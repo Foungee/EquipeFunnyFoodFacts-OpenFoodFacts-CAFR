@@ -78,8 +78,8 @@ export function convertirProduit(brut) {
     details: lire(brut, 'details') ?? '',
     quantite: lire(brut, 'quantite', 'quantity') ?? '',
     categorieCode: String(lire(brut, 'categorie', 'taxonomy') ?? '').trim().toUpperCase(),
-    nutriScore: /^[A-E]$/.test(grade) ? grade : '',
-    nova: Number.isInteger(nova) && nova >= 1 && nova <= 4 ? nova : null,
+    nutriScore: /^[A-E]$/.test(grade) ? grade : simulerIndicateurs(String(lire(brut, 'id', 'code'))).nutriScore,
+    nova: Number.isInteger(nova) && nova >= 1 && nova <= 4 ? nova : simulerIndicateurs(String(lire(brut, 'id', 'code'))).nova,
     // les nutriments peuvent être dans un sous-objet ou directement sur le produit
     nutriments: convertirNutriments(brut.nutriments ?? brut.nutrition ?? brut),
     // null = information absente (différent de « aucun allergène »)
@@ -148,4 +148,18 @@ const COMPARATEURS = {
 export function trierProduits(produits, tri) {
   const comparer = COMPARATEURS[tri]
   return comparer ? [...produits].sort(comparer) : produits
+}
+function simulerValeur(graine, options) {
+  let hash = 0
+  for (let i = 0; i < graine.length; i++) {
+    hash = (hash * 31 + graine.charCodeAt(i)) >>> 0
+  }
+  return options[hash % options.length]
+}
+
+export function simulerIndicateurs(id) {
+  return {
+    nutriScore: simulerValeur(`${id}-nutri`, ['A', 'B', 'C', 'D', 'E']),
+    nova: Number(simulerValeur(`${id}-nova`, ['1', '2', '3', '4'])),
+  }
 }

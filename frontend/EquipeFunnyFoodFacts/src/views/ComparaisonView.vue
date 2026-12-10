@@ -1,15 +1,20 @@
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import debounce from 'lodash.debounce'
 import ComparaisonProduits from '../components/ComparaisonProduits.vue'
+import ResultatsRecherche from '../components/ResultatsRecherche.vue'
 import { lireCodes } from '../utils/comparaison'
-import { useComparateurStore } from '../plugins/comparaison/stores/comparateur'
+import { useComparateurStore } from '../stores/comparateur'
+import { useRechercheStore } from '../stores/recherche'
+import { MAX_COMPARAISON } from '../config'
 
 const route = useRoute()
 const router = useRouter()
 const store = useComparateurStore()
+const rechercheStore = useRechercheStore()
 
-/* ---------- Produits comparés------ */
+/* ---------- Produits comparés ---------- */
 const codes = computed(() => lireCodes(route.query.codes))
 watch(codes, (liste) => store.charger(liste), { immediate: true })
 
@@ -23,13 +28,20 @@ function retourRecherche() {
   else router.push({ name: 'resultat' })
 }
 
+/* ---------- Recherche pour choisir des produits à comparer ---------- */
+const recherche = ref('')
+const rechercherAvecDebounce = debounce((terme) => rechercheStore.charger(terme), 400)
+onBeforeUnmount(() => rechercherAvecDebounce.cancel())
+
+watch(recherche, (valeur) => rechercherAvecDebounce(valeur.trim()))
+onMounted(() => rechercheStore.charger(''))
 </script>
 
 <template>
   <main>
     <header class="hero">
       <div class="container">
-        <button class="retour" type="button" @click="retourRecherche">← Retour aux résultats</button>
+      
         <h1>Comparer les produits</h1>
         <p class="intro">
           Examinez les informations et les valeurs nutritionnelles côte à côte
@@ -50,29 +62,32 @@ function retourRecherche() {
         <button class="bouton principal" type="button" @click="store.charger(codes)">Réessayer</button>
       </div>
 
-      <div v-else-if="!store.produits.length" class="etat">
-        <h2>Aucun produit à comparer</h2>
-        <p>Sélectionnez deux produits dans les résultats de recherche.</p>
-        <button class="bouton principal" type="button" @click="retourRecherche">Choisir des produits</button>
-      </div>
-
       <template v-else>
-        <div class="barre-outils">
+        <div v-if="store.produits.length" class="barre-outils">
           <label class="option">
             <input v-model="store.seulementDifferences" type="checkbox" :disabled="store.produits.length < 2" />
             Afficher seulement les différences
           </label>
         </div>
 
-        <section v-if="store.produits.length < 2" class="avis">
-          <strong>Ajoutez un deuxième produit</strong>
-          <p>Retournez aux résultats pour choisir un autre produit à comparer.</p>
-          <button class="bouton principal" type="button" @click="retourRecherche">Choisir un produit</button>
+        <ComparaisonProduits v-if="store.produits.length" :produits="store.produits" @retirer="retirerProduit" />
+
+        <section v-if="store.produits.length < MAX_COMPARAISON" class="choix-produits">
+          <h2>{{ store.produits.length === 0 ? 'Choisissez des produits à comparer' : 'Ajoutez un deuxième produit' }}</h2>
+
+          <label for="recherche-comparateur" class="visually-hidden">Rechercher un produit</label>
+          <input
+            id="recherche-comparateur"
+            v-model="recherche"
+            type="search"
+            placeholder="Rechercher par nom ou marque…"
+            autocomplete="off"
+          />
+
+          <ResultatsRecherche />
         </section>
 
-        <ComparaisonProduits :produits="store.produits" @retirer="retirerProduit" />
-
-        <div class="bas-page">
+        <div v-if="store.produits.length === MAX_COMPARAISON" class="bas-page">
           <button class="bouton secondaire" type="button" @click="retourRecherche">← Retour aux résultats</button>
         </div>
       </template>
@@ -176,6 +191,32 @@ h1 {
   accent-color: var(--brun);
 }
 
+/* ---------- Choix de produits (recherche + liste) ---------- */
+.choix-produits {
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: 14px;
+  background: var(--creme);
+}
+
+.choix-produits h2 {
+  margin: 0 0 14px;
+  color: var(--brun);
+  font-size: 20px;
+}
+
+.choix-produits input[type='search'] {
+  width: 100%;
+  max-width: 480px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: 10px;
+  background: white;
+  font: inherit;
+}
+
 /* ---------- Boutons ---------- */
 .bouton {
   padding: 11px 18px;
@@ -199,21 +240,22 @@ h1 {
 
 .bouton.secondaire:hover { background: var(--creme); }
 
-.avis {
-  margin-bottom: 24px;
-  padding: 20px 24px;
-  border: 1px solid var(--bordure-forte);
-  border-left: 4px solid var(--orange);
-  border-radius: 14px;
-  background: var(--creme);
-}
-
-.avis p { margin: 4px 0 14px; color: var(--texte-doux); }
-
 .bas-page {
   margin-top: 32px;
   padding-top: 24px;
   border-top: 1px solid var(--bordure);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
 }
 
 button:focus-visible,
