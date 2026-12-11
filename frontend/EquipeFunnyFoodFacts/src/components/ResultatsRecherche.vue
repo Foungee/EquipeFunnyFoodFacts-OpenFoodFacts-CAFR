@@ -11,9 +11,8 @@ const { resultats, chargement, erreur, requete, selection, selectionPleine } = s
 
 const favorisStore = useFavorisStore()
 
-const favorisDisponible = computed(() =>
-  estExtensionInstallee('favoris') &&
-  estExtensionActive('favoris'),
+const favorisDisponible = computed(
+  () => estExtensionInstallee('favoris') && estExtensionActive('favoris'),
 )
 const imagesCassees = reactive({})
 const titre = computed(() => {
@@ -118,6 +117,23 @@ const titre = computed(() => {
               </div>
             </div>
           </router-link>
+
+          <!-- Bouton Favoris -->
+          <button
+            v-if="favorisDisponible"
+            type="button"
+            class="bouton-favori"
+            :class="{ actif: favorisStore.estFavori(produit.id) }"
+            :aria-label="
+              favorisStore.estFavori(produit.id)
+                ? `Retirer ${produit.nom} des favoris`
+                : `Ajouter ${produit.nom} aux favoris`
+            "
+            :aria-pressed="favorisStore.estFavori(produit.id)"
+            @click="favorisStore.basculer(produit.id)"
+          >
+            {{ favorisStore.estFavori(produit.id) ? '♥' : '♡' }}
+          </button>
         </li>
       </ul>
  
