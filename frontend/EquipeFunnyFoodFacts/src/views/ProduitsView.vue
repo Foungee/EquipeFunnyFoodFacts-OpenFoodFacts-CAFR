@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import debounce from 'lodash.debounce'
 import { API_URL, MAX_COMPARAISON } from '../config'
-import { CATEGORIES, compter, nomCategorie, simulerIndicateurs } from '../utils/produits'
+import { CATEGORIES, compter, nomCategorie, simulerIndicateurs, formaterNombre } from '../utils/produits'
 import { useRechercheStore } from '../stores/recherche'
 import { useRoute } from 'vue-router'
 
@@ -141,12 +141,6 @@ function effacerFiltres() {
   filtreCategories.value = []
   filtreMarques.value = []
 }
-
-function formaterNombre(valeur) {
-  if (valeur == null) return '—'
-  return Number(valeur).toLocaleString('fr-CA', { maximumFractionDigits: 2 })
-}
-
 const produitsFiltres = computed(() =>
   produits.value.filter((produit) => {
     const correspondNutri = !filtreNutriScore.value || produit.nutriScore === filtreNutriScore.value
