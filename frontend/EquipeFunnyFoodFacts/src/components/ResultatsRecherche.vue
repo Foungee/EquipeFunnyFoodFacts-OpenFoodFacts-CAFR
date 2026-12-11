@@ -5,7 +5,7 @@ import { MAX_COMPARAISON } from '../config'
 import { useRechercheStore } from '../stores/recherche'
 import { useFavorisStore } from '../plugins/favoris/stores/favoris'
 import { estExtensionInstallee, estExtensionActive } from '../plugins/gestionnaire'
- 
+import { formaterNombre, nomCategorie } from '../utils/produits'
 const store = useRechercheStore()
 const { resultats, chargement, erreur, requete, selection, selectionPleine } = storeToRefs(store)
 
