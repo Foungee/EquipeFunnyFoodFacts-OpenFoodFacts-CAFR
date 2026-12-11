@@ -1,7 +1,15 @@
 <script setup>
-import { obtenirPlugins, basculerPlugin } from './gestionnaire'
+import {
+  obtenirPlugins,
+  basculerPlugin,
+  obtenirExtensions,
+  installerExtension,
+  desinstallerExtension,
+  basculerExtension,
+} from './gestionnaire'
 
 const plugins = obtenirPlugins()
+const extensions = obtenirExtensions()
 </script>
 
 <template>
@@ -15,44 +23,102 @@ const plugins = obtenirPlugins()
       </p>
     </header>
 
-    <section class="liste-plugins">
-      <article v-for="plugin in plugins"
-        :key="plugin.id"
-        class="plugin-item"
-      >
-        <div class="plugin-icone">
-          <i class="bi bi-columns-gap"></i>
-        </div>
+    <!-- Plugins intégrés -->
+    <section class="section-fonctionnalites">
+      <h2 class="titre-section">Plugins intégrés</h2>
+      <p class="description-section">
+        Ces fonctionnalités sont déjà intégrées à l'application.
+      </p>
 
-        <div class="plugin-info">
-          <div class="plugin-titre">
-            <h2>{{ plugin.nom }}</h2>
+      <div class="liste-plugins">
+        <article v-for="plugin in plugins" :key="plugin.id" class="plugin-item">
+          <div class="plugin-icone">
+            <i class="bi bi-columns-gap"></i>
+          </div>
 
-            <span
-              :class="[
+          <div class="plugin-info">
+            <div class="plugin-titre">
+              <h2>{{ plugin.nom }}</h2>
+
+              <span :class="[
                 'statut',
                 plugin.actif ? 'statut-actif' : 'statut-inactif'
-              ]"
-            >
-              <span class="statut-point"></span>
-              {{ plugin.actif ? 'Activée' : 'Désactivée' }}
+              ]">
+                <span class="statut-point"></span>
+                {{ plugin.actif ? 'Activée' : 'Désactivée' }}
+              </span>
+            </div>
+
+            <p>{{ plugin.description }}</p>
+            <span class="type-fonctionnalite">Plugin intégré</span>
+          </div>
+
+          <button type="button" :class="plugin.actif ? 'bouton-desactiver' : 'bouton-activer'"
+            @click="basculerPlugin(plugin.id)">
+            <i :class="plugin.actif ? 'bi bi-toggle-on' : 'bi bi-toggle-off'"></i>
+            {{ plugin.actif ? 'Désactiver' : 'Activer' }}
+          </button>
+        </article>
+      </div>
+    </section>
+
+    <!-- Extensions installables -->
+    <section class="section-fonctionnalites">
+      <h2 class="titre-section">Extensions disponibles</h2>
+      <p class="description-section">
+        Installez les extensions pour ajouter de nouvelles fonctionnalités.
+      </p>
+
+      <div class="liste-plugins">
+        <article v-for="extension in extensions" :key="extension.id" class="plugin-item">
+          <div class="plugin-icone">
+            <i :class="`bi ${extension.icone}`"></i>
+          </div>
+
+          <div class="plugin-info">
+            <div class="plugin-titre">
+              <h2>{{ extension.nom }}</h2>
+
+              <span
+                :class="['statut', extension.installe ? extension.actif ? 'statut-actif' : 'statut-inactif' : 'statut-non-installe']">
+                <span class="statut-point"></span>
+                {{
+                  !extension.installe
+                    ? 'Non installée'
+                    : extension.actif
+                      ? 'Activée'
+                      : 'Désactivée'
+                }}
+              </span>
+            </div>
+
+            <p>{{ extension.description }}</p>
+            <span class="type-fonctionnalite">
+              Version {{ extension.version }}
             </span>
           </div>
 
-          <p>{{ plugin.description }}</p>
-        </div>
+          <div class="actions-extension">
+            <button v-if="!extension.installe" type="button" class="bouton-installer"
+              @click="installerExtension(extension.id)">
+              <i class="bi bi-download"></i> Installer
+            </button>
 
-        <button
-          type="button"
-          :class="plugin.actif ? 'bouton-desactiver' : 'bouton-activer'"
-          @click="basculerPlugin(plugin.id)"
-        >
-          <i
-            :class="plugin.actif ? 'bi bi-toggle-on' : 'bi bi-toggle-off'"
-          ></i>
-          {{ plugin.actif ? 'Désactiver' : 'Activer' }}
-        </button>
-      </article>
+            <template v-else>
+              <button type="button" :class="extension.actif ? 'bouton-desactiver' : 'bouton-activer'"
+                @click="basculerExtension(extension.id)">
+                <i :class="extension.actif ? 'bi bi-toggle-on' : 'bi bi-toggle-off'"></i>
+                {{ extension.actif ? 'Désactiver' : 'Activer' }}
+              </button>
+
+              <button type="button" class="bouton-desinstaller" @click="desinstallerExtension(extension.id)">
+                <i class="bi bi-trash"></i>
+                Désinstaller
+              </button>
+            </template>
+          </div>
+        </article>
+      </div>
     </section>
   </main>
 </template>
@@ -89,6 +155,23 @@ const plugins = obtenirPlugins()
   color: #78685e;
   font-size: 16px;
   line-height: 1.6;
+}
+
+.section-fonctionnalites {
+  margin-bottom: 42px;
+}
+
+.titre-section {
+  margin: 0 0 7px;
+  color: #38251b;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.description-section {
+  margin: 0 0 20px;
+  color: #78685e;
+  font-size: 14px;
 }
 
 .liste-plugins {
@@ -147,10 +230,16 @@ const plugins = obtenirPlugins()
 }
 
 .plugin-info p {
-  margin: 0;
+  margin: 0 0 7px;
   color: #78685e;
   font-size: 14px;
   line-height: 1.6;
+}
+
+.type-fonctionnalite {
+  color: #a15b32;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .statut {
@@ -178,13 +267,24 @@ const plugins = obtenirPlugins()
   background: #399653;
 }
 
-.statut-inactif {
+.statut-inactif,
+.statut-non-installe {
   background: #f2eeeb;
   color: #78685e;
 }
 
-.statut-inactif .statut-point {
+.statut-inactif .statut-point,
+.statut-non-installe .statut-point {
   background: #9b8c82;
+}
+
+.actions-extension {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+  flex-shrink: 0;
 }
 
 .plugin-item button {
@@ -192,7 +292,6 @@ const plugins = obtenirPlugins()
   align-items: center;
   justify-content: center;
   gap: 8px;
-  flex-shrink: 0;
   min-width: 135px;
   padding: 11px 17px;
   border: none;
@@ -209,11 +308,13 @@ const plugins = obtenirPlugins()
   font-size: 18px;
 }
 
-.bouton-activer {
+.bouton-activer,
+.bouton-installer {
   background: #783c1d;
 }
 
-.bouton-activer:hover {
+.bouton-activer:hover,
+.bouton-installer:hover {
   background: #572a13;
   transform: scale(1.03);
 }
@@ -227,12 +328,21 @@ const plugins = obtenirPlugins()
   transform: scale(1.03);
 }
 
+.bouton-desinstaller {
+  background: #a33c32;
+}
+
+.bouton-desinstaller:hover {
+  background: #812c25;
+  transform: scale(1.03);
+}
+
 .plugin-item button:focus-visible {
   outline: 3px solid #c58b63;
   outline-offset: 3px;
 }
 
-@media (max-width: 650px) {
+@media (max-width: 750px) {
   .gestion-plugins {
     padding-top: 40px;
   }
@@ -258,8 +368,12 @@ const plugins = obtenirPlugins()
     font-size: 19px;
   }
 
-  .plugin-item button {
+  .actions-extension {
     width: 100%;
+  }
+
+  .plugin-item button {
+    flex: 1;
   }
 }
 </style>

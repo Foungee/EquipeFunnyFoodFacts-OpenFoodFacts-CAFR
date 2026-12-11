@@ -24,9 +24,9 @@ import { estPluginActif } from './plugins/gestionnaire'
           Données ouvertes
         </a>
         <RouterLink v-if="estPluginActif('comparaison')" to="/comparer">
-  plugin Comparaison
-</RouterLink>
-<RouterLink to="/plugins">Gérer les fonctionnalités</RouterLink>
+          plugin Comparaison
+        </RouterLink>
+        <RouterLink to="/plugins">Gérer les fonctionnalités</RouterLink>
       </nav>
 
       <span class="region">🇨🇦 Québec, Canada · FR</span>

@@ -3,10 +3,18 @@ import { computed, reactive } from 'vue'
 import { storeToRefs } from 'pinia'
 import { MAX_COMPARAISON } from '../config'
 import { useRechercheStore } from '../stores/recherche'
-
+import { useFavorisStore } from '../plugins/favoris/stores/favoris'
+import { estExtensionInstallee, estExtensionActive } from '../plugins/gestionnaire'
+ 
 const store = useRechercheStore()
 const { resultats, chargement, erreur, requete, selection, selectionPleine } = storeToRefs(store)
 
+const favorisStore = useFavorisStore()
+
+const favorisDisponible = computed(() =>
+  estExtensionInstallee('favoris') &&
+  estExtensionActive('favoris'),
+)
 const imagesCassees = reactive({})
 const titre = computed(() => {
   if (chargement.value) return 'Recherche en cours…'
@@ -15,13 +23,29 @@ const titre = computed(() => {
   return `${n.toLocaleString('fr-CA')} ${n > 1 ? 'produits trouvés' : 'produit trouvé'}${pour}`
 })
 </script>
-
+ 
 <template>
   <div class="recherche" :class="{ 'avec-barre': selection.length }">
+    <!-- Bouton Favoris -->
+<button
+  v-if="favorisDisponible"
+  type="button"
+  class="bouton-favori"
+  :class="{ actif: favorisStore.estFavori(produit.id) }"
+  :aria-label="
+    favorisStore.estFavori(produit.id)
+      ? `Retirer ${produit.nom} des favoris`
+      : `Ajouter ${produit.nom} aux favoris`
+  "
+  :aria-pressed="favorisStore.estFavori(produit.id)"
+  @click="favorisStore.basculer(produit.id)"
+>
+  {{ favorisStore.estFavori(produit.id) ? '♥' : '♡' }}
+</button>
     <section aria-labelledby="titre-resultats">
       <div class="resultats-header">
         <h2 id="titre-resultats">{{ titre }}</h2>
-
+ 
         <label class="tri">
           Trier par
           <select v-model="store.tri">
@@ -32,9 +56,9 @@ const titre = computed(() => {
           </select>
         </label>
       </div>
-
+ 
       <p class="visually-hidden" role="status" aria-live="polite">{{ erreur ? '' : titre }}</p>
-
+ 
       <ul v-if="resultats.length" class="liste">
         <li
           v-for="produit in resultats"
@@ -49,7 +73,7 @@ const titre = computed(() => {
             :aria-label="`Sélectionner ${produit.nom} pour la comparaison`"
             @change="store.basculerSelection(produit.id)"
           />
-
+ 
           <router-link
             :to="`/produit/${produit.id}`"
             class="carte-lien"
@@ -65,12 +89,12 @@ const titre = computed(() => {
               />
               <span v-else>Aucune image</span>
             </div>
-
+ 
             <div class="infos">
               <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
               <h3>{{ produit.nom }}</h3>
               <p v-if="produit.details" class="details">{{ produit.details }}</p>
-
+ 
               <span v-if="nomCategorie(produit.categorieCode)" class="etiquette">
                 {{ nomCategorie(produit.categorieCode) }}
               </span>
@@ -80,7 +104,7 @@ const titre = computed(() => {
                 {{ formaterNombre(produit.proteines) }} g
               </p>
             </div>
-
+ 
             <div class="indicateurs">
               <div class="indic">
                 <span :class="['score', 'nutri-' + (produit.nutriScore || 'inconnu')]">
@@ -96,14 +120,14 @@ const titre = computed(() => {
           </router-link>
         </li>
       </ul>
-
+ 
       <div v-else-if="chargement" class="vide">Chargement des produits…</div>
-
+ 
       <div v-else-if="erreur" class="vide" role="alert">
         <p>{{ erreur }}</p>
         <button type="button" class="btn-secondaire" @click="store.charger()">Réessayer</button>
       </div>
-
+ 
       <div v-else class="vide">
         <p>
           <strong v-if="requete">Aucun résultat pour « {{ requete }} ».</strong>
@@ -112,7 +136,7 @@ const titre = computed(() => {
         <p v-if="requete" class="conseil">Vérifiez l’orthographe ou essayez un mot plus court.</p>
       </div>
     </section>
-
+ 
     <!-- Barre de comparaison -->
     <div v-if="selection.length" class="barre-comparaison" role="status">
       <div class="barre-infos">
@@ -123,7 +147,7 @@ const titre = computed(() => {
         <small v-if="selectionPleine">Maximum de {{ MAX_COMPARAISON }} produits atteint</small>
         <small v-else>Sélectionnez {{ MAX_COMPARAISON }} produits pour comparer</small>
       </div>
-
+ 
       <div class="barre-actions">
         <router-link
           v-if="selectionPleine"
@@ -137,12 +161,35 @@ const titre = computed(() => {
     </div>
   </div>
 </template>
-
+ 
 <style scoped>
+ .bouton-favori {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--bordure);
+  border-radius: 50%;
+  background: white;
+  color: var(--brun);
+  font-size: 24px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+
+.bouton-favori:hover {
+  transform: scale(1.08);
+  background: var(--creme);
+}
+
+.bouton-favori.actif {
+  border-color: var(--orange);
+  background: var(--creme);
+  color: var(--orange);
+}
 .recherche.avec-barre {
   padding-bottom: 90px;
 }
-
+ 
 .resultats-header {
   display: flex;
   align-items: center;
@@ -150,19 +197,19 @@ const titre = computed(() => {
   gap: 16px;
   margin-bottom: 20px;
 }
-
+ 
 .resultats-header h2 {
   margin: 0;
   font-size: 26px;
   overflow-wrap: anywhere;
 }
-
+ 
 .tri {
   flex-shrink: 0;
   color: var(--texte-doux);
   font-size: 14px;
 }
-
+ 
 .tri select {
   margin-left: 6px;
   padding: 8px 10px;
@@ -171,7 +218,7 @@ const titre = computed(() => {
   background: white;
   font: inherit;
 }
-
+ 
 .liste {
   margin: 0;
   padding: 0;
@@ -181,7 +228,7 @@ const titre = computed(() => {
   background: white;
   list-style: none;
 }
-
+ 
 .ligne {
   display: flex;
   align-items: center;
@@ -189,26 +236,26 @@ const titre = computed(() => {
   padding: 16px 20px;
   border-bottom: 1px solid var(--bordure);
 }
-
+ 
 .ligne:last-child {
   border-bottom: 0;
 }
 .ligne:hover {
   background: #fffaf6;
 }
-
+ 
 .ligne.cochee {
   background: var(--creme);
   box-shadow: inset 4px 0 0 var(--orange);
 }
-
+ 
 .case {
   flex-shrink: 0;
   width: 20px;
   height: 20px;
   accent-color: var(--brun);
 }
-
+ 
 .carte-lien {
   display: flex;
   flex: 1;
@@ -218,12 +265,12 @@ const titre = computed(() => {
   color: inherit;
   text-decoration: none;
 }
-
+ 
 .carte-lien:focus-visible {
   outline: 3px solid var(--orange);
   outline-offset: 2px;
 }
-
+ 
 .vignette {
   display: flex;
   flex-shrink: 0;
@@ -238,44 +285,44 @@ const titre = computed(() => {
   font-size: 12px;
   text-align: center;
 }
-
+ 
 .vignette.sans {
   border-style: dashed;
   background: var(--creme);
 }
-
+ 
 .vignette img {
   width: 100%;
   height: 100%;
   padding: 6px;
   object-fit: contain;
 }
-
+ 
 .infos {
   flex: 1;
   min-width: 0;
 }
-
+ 
 .marque {
   margin: 0 0 2px;
   color: var(--texte-doux);
   font-size: 11px;
   text-transform: uppercase;
 }
-
+ 
 .infos h3 {
   margin: 0 0 2px;
   font-size: 20px;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
-
+ 
 .details {
   margin: 0;
   color: var(--texte-doux);
   font-size: 14px;
 }
-
+ 
 .etiquette {
   display: inline-block;
   max-width: 100%;
@@ -290,33 +337,33 @@ const titre = computed(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
+ 
 .valeurs {
   margin: 8px 0 0;
   color: var(--texte-doux);
   font-size: 13px;
 }
-
+ 
 .indicateurs {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   gap: 14px;
 }
-
+ 
 .indic {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
 }
-
+ 
 .indic small {
   color: var(--texte-doux);
   font-size: 10px;
   text-transform: uppercase;
 }
-
+ 
 .score,
 .nova {
   display: flex;
@@ -328,7 +375,7 @@ const titre = computed(() => {
   font-size: 18px;
   font-weight: bold;
 }
-
+ 
 .score {
   color: white;
 }
@@ -347,18 +394,18 @@ const titre = computed(() => {
 .score.nutri-E {
   background: var(--nutri-E);
 }
-
+ 
 .score.nutri-inconnu {
   background: #e8ddd3;
   color: var(--texte-doux);
 }
-
+ 
 .nova {
   border: 1px solid var(--bordure-forte);
   background: white;
   color: var(--brun);
 }
-
+ 
 .vide {
   padding: 30px;
   border: 1px dashed var(--bordure-forte);
@@ -366,7 +413,7 @@ const titre = computed(() => {
   background: var(--creme-clair);
   color: var(--texte-doux);
 }
-
+ 
 .vide p {
   margin: 0;
 }
@@ -377,7 +424,7 @@ const titre = computed(() => {
   margin-top: 8px;
   line-height: 1.5;
 }
-
+ 
 .btn-secondaire {
   margin-top: 16px;
   padding: 11px 18px;
@@ -389,11 +436,11 @@ const titre = computed(() => {
   font-weight: bold;
   cursor: pointer;
 }
-
+ 
 .btn-secondaire:hover {
   background: var(--creme);
 }
-
+ 
 .barre-comparaison {
   position: fixed;
   right: 0;
@@ -409,23 +456,23 @@ const titre = computed(() => {
   color: white;
   box-shadow: 0 -6px 20px rgba(83, 37, 9, 0.18);
 }
-
+ 
 .barre-infos {
   display: flex;
   flex-direction: column;
 }
-
+ 
 .barre-infos small {
   opacity: 0.8;
   font-size: 12px;
 }
-
+ 
 .barre-actions {
   display: flex;
   align-items: center;
   gap: 18px;
 }
-
+ 
 .vider {
   border: 0;
   background: transparent;
@@ -434,7 +481,7 @@ const titre = computed(() => {
   text-decoration: underline;
   cursor: pointer;
 }
-
+ 
 .comparer {
   padding: 14px 20px;
   border-radius: 10px;
@@ -443,12 +490,12 @@ const titre = computed(() => {
   font-weight: bold;
   text-decoration: none;
 }
-
+ 
 .comparer.desactive {
   opacity: 0.5;
   pointer-events: none;
 }
-
+ 
 button:focus-visible,
 select:focus-visible,
 input:focus-visible,
@@ -456,40 +503,40 @@ a:focus-visible {
   outline: 3px solid var(--brun-clair);
   outline-offset: 2px;
 }
-
+ 
 .barre-comparaison :focus-visible {
   outline-color: white;
 }
-
+ 
 @media (max-width: 780px) {
   .resultats-header {
     flex-direction: column;
     align-items: flex-start;
   }
-
+ 
   .resultats-header h2 {
     font-size: 22px;
   }
-
+ 
   .ligne {
     flex-wrap: wrap;
   }
   .carte-lien {
     flex-basis: calc(100% - 38px);
   }
-
+ 
   .indicateurs {
     width: 100%;
     justify-content: flex-end;
   }
-
+ 
   .barre-comparaison {
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
     padding: 12px 16px;
   }
-
+ 
   .barre-actions {
     justify-content: space-between;
   }
