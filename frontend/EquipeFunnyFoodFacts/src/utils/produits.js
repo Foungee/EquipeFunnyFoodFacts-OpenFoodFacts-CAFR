@@ -163,3 +163,8 @@ export function simulerIndicateurs(id) {
     nova: Number(simulerValeur(`${id}-nova`, ['1', '2', '3', '4'])),
   }
 }
+
+export function formaterNombre(valeur) {
+  if (valeur == null) return '—'
+  return Number(valeur).toLocaleString('fr-CA', { maximumFractionDigits: 2 })
+}
