@@ -78,8 +78,6 @@ function effacerFiltres() {
   categorie.value = ''
 }
 
-/* ---------- Notifications ---------- */
-
 const notifications = ref([])
 let compteurNotif = 0
 
@@ -105,7 +103,7 @@ function basculer(element) {
 
 async function installer(element) {
   enCours[element.id] = 'installation'
-  await attendre(700) // petite attente pour que l'installation soit visible
+  await attendre(700)
   installerExtension(element.id)
   delete enCours[element.id]
   notifier(`Fonctionnalité « ${element.nom} » installée et activée`, 'bi-download')
@@ -145,8 +143,6 @@ function surTouche(evenement) {
 
 onMounted(() => window.addEventListener('keydown', surTouche))
 onBeforeUnmount(() => window.removeEventListener('keydown', surTouche))
-
-/* ---------- Arrivee depuis une page bloquee (?indisponible=id) ---------- */
 
 const fonctionnaliteBloquee = computed(() =>
   elements.value.find((e) => e.id === route.query.indisponible) ?? null,

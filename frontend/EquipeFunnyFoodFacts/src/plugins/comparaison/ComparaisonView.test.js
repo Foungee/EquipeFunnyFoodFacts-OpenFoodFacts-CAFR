@@ -4,7 +4,6 @@ import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import ComparaisonView from './ComparaisonView.vue'
 
-// Test de la page complete : adresse -> chargement -> tableau -> retrait d'un produit
 const LISTE = [
   { id: '111', nom: 'Mayonnaise', marque: 'Hellmann’s', categorie: 'CONDIMENTS_SAUCES', nutriScore: 'D', nova: 4 },
   { id: '222', nom: 'Céréales', marque: 'Kellogg', categorie: 'BREAKFAST', nutriScore: 'A', nova: 1 },
@@ -13,7 +12,7 @@ const LISTE = [
 function simulerApi() {
   const fetch = vi.fn(async (url) => {
     const id = url.match(/\/produits\/([^?]+)$/)?.[1]
-    if (!id) return { ok: true, json: async () => LISTE } // liste pour la recherche
+    if (!id) return { ok: true, json: async () => LISTE }
     const produit = LISTE.find((p) => p.id === id)
     return produit ? { ok: true, json: async () => produit } : { ok: false, status: 404, json: async () => ({}) }
   })
@@ -61,7 +60,7 @@ describe('Page Comparateur', () => {
   it('propose de choisir des produits quand l’adresse n’en contient pas', async () => {
     ;({ page } = await ouvrirPage('/comparer'))
     expect(page.find('.choix-produits h2').text()).toBe('Choisissez des produits à comparer')
-    // la liste de recherche s'affiche (c'est elle qui plantait avant la correction)
+    // la liste de recherche s'affiche 
     expect(page.findAll('.ligne')).toHaveLength(2)
   })
 

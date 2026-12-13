@@ -12,14 +12,14 @@ const messageCamera = ref('')
 const codeManuel = ref('')
 
 const recherche = ref(false)
-const etape = ref('') // texte affiche pendant la recherche
-const produit = ref(null) // produit trouve directement dans notre base
-const produitOff = ref(null) // produit reconnu par Open Food Facts
-const correspondances = ref([]) // produits semblables dans notre base
+const etape = ref('') 
+const produit = ref(null)
+const produitOff = ref(null)
+const correspondances = ref([])
 const codeIntrouvable = ref('')
 const historique = ref(chargerHistorique())
 
-let controles = null // objet retourne par ZXing pour arreter la camera
+let controles = null
 let dernierCode = ''
 
 function chargerHistorique() {

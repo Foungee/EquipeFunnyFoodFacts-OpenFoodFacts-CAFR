@@ -48,7 +48,7 @@ const router = createRouter({
       meta: { titre: () => 'Comparer des produits (recherche)' },
     },
 
-    // Pages fournies par les plugins (voir chaque plugins/<id>/index.js)
+    // Pages fournies par les plugins 
     ...routesDesPlugins(),
     {
       path: '/plugins',

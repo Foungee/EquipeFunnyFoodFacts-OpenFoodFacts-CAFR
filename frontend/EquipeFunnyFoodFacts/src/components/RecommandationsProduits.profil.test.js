@@ -27,7 +27,7 @@ describe('Recommandations liées au profil allergènes', () => {
     setActivePinia(pinia)
     vi.stubGlobal('fetch', vi.fn(async (url) => ({
       ok: true,
-      // on renvoie la liste une seule fois (pour l'unite g) pour eviter les doublons
+      // on renvoie la liste une seule fois pour eviter les doublons
       json: async () => (url.includes('unite=ml') ? [] : produits),
     })))
   })
@@ -82,7 +82,6 @@ describe('Recommandations liées au profil allergènes', () => {
     expect(composant.find('h2').text()).toBe('Choisis pour votre profil')
     expect(composant.find('.sous-titre').text()).toContain('sans Oeufs · sodium max 500 mg')
 
-    // pas d'oeufs, pas plus de 500 mg de sodium, les moins sales en premier
     expect(noms()).toEqual(['Pommes', 'Yogourt grec', 'Biscottes', 'Craquelins'])
   })
 

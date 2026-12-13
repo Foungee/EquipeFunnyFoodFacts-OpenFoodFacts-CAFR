@@ -51,7 +51,7 @@ watch(() => route.fullPath, fermer)
       aria-controls="liste-outils"
       @click="basculer"
     >
-      <i class="bi bi-grid" aria-hidden="true"></i>
+      
       Mes outils
       <span class="compte">{{ liens.length }}</span>
       <i :class="['bi', ouvert ? 'bi-chevron-up' : 'bi-chevron-down']" aria-hidden="true"></i>

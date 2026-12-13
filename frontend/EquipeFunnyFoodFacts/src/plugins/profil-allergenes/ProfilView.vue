@@ -12,22 +12,13 @@ function reinitialiser() {
 <template>
   <main class="page-plugin">
     <header class="entete">
-      <span class="surtitre">EXTENSION PROFIL ALLERGÈNES</span>
+      <span class="surtitre">PROFIL ALLERGÈNES</span>
       <h1>Mon profil alimentaire</h1>
       <p>
         Choisissez ce que vous voulez éviter. Les produits qui ne correspondent pas à votre profil
         affichent une alerte dans les résultats, sur la fiche et dans le comparateur.
       </p>
     </header>
-
-    <p class="avertissement" role="note">
-      <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
-      <span>
-        Notre base de données ne contient pas la liste des ingrédients : les allergènes sont repérés
-        à partir du <strong>nom du produit</strong>. Une absence d’alerte n’est pas une garantie.
-        Vérifiez toujours l’emballage, surtout en cas d’allergie sévère.
-      </span>
-    </p>
 
     <section class="carte-section">
       <div class="titre-section">
@@ -61,11 +52,8 @@ function reinitialiser() {
         <label v-for="limite in LIMITES" :key="limite.cle" class="limite">
           <span class="nom-limite">{{ limite.nom }} maximum</span>
           <span class="champ">
-            <input
-              type="number"
-              min="0"
-              :step="limite.pas"
-              placeholder="Aucune limite"
+            <input  type="number"  min="0"
+              :step="limite.pas" placeholder="Aucune limite"
               :value="profil.limites[limite.cle] ?? ''"
               @change="profil.changerLimite(limite.cle, $event.target.value)"
             />

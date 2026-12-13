@@ -6,7 +6,6 @@ import { useRechercheStore } from '../stores/recherche'
 import { basculerPlugin, estPluginActif } from '../plugins/gestionnaire'
 import { convertirProduit } from '../utils/produits'
 
-// Un lien simple a la place de RouterLink : on peut lire la destination (to)
 const RouterLinkFactice = {
   props: ['to'],
   template: '<a :data-to="typeof to === \'string\' ? to : JSON.stringify(to)"><slot /></a>',
@@ -56,7 +55,6 @@ describe('Résultats de recherche', () => {
     expect(cartes[0].find('.carte-lien').attributes('data-to')).toBe('/produit/1')
   })
 
-  // Ce test aurait attrape le bug du comparateur : nomCategorie n'etait pas importe
   it('affiche le nom de la catégorie en français', () => {
     expect(composant.findAll('.etiquette').map((e) => e.text())).toEqual(
       ['Condiments et sauces', 'Petit-déjeuner', 'Collations'],
@@ -67,7 +65,7 @@ describe('Résultats de recherche', () => {
     const [mayo, cereales] = composant.findAll('.valeurs').map((v) => v.text().replace(/\s+/g, ' '))
     expect(mayo).toContain('sodium 620,5 mg')
     expect(mayo).toContain('calories 710 kcal')
-    expect(cereales).toContain('sodium — mg') // formaterNombre de utils/produits
+    expect(cereales).toContain('sodium — mg') 
   })
 
   it('affiche le Nutri-Score et le groupe NOVA', () => {

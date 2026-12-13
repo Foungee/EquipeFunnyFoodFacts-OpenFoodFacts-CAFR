@@ -6,7 +6,6 @@ const profil = (allergenes = [], limites = {}) => ({
   limites: { sodium: null, sucres: null, satures: null, calories: null, ...limites },
 })
 
-// aleatoire = () => 0 : le melange est toujours le meme, le test est donc stable
 const choisir = (produits, p, nombre = 4) => choisirSelonProfil(produits, p, { nombre, aleatoire: () => 0 })
 
 describe('Recommandations selon le profil', () => {
@@ -20,8 +19,8 @@ describe('Recommandations selon le profil', () => {
 
   it('écarte les produits qui ont un allergène du profil', () => {
     const ids = choisir(produits, profil(['Oeufs', 'Lait'])).map((p) => p.id)
-    expect(ids).not.toContain('1') // mayonnaise -> oeufs
-    expect(ids).not.toContain('2') // yogourt -> lait
+    expect(ids).not.toContain('1')
+    expect(ids).not.toContain('2') 
   })
 
   it('écarte les produits qui dépassent une limite', () => {

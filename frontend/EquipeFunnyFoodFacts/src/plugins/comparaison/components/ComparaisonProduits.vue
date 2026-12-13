@@ -7,7 +7,7 @@ import '../../../assets/comparaison.css'
 import { obtenirContributions } from '../../gestionnaire'
 import ZoneExtensions from '../../ZoneExtensions.vue'
 
-// Tableaux ajoutes par d'autres plugins (ex. compatibilite avec le profil allergenes)
+// Tableaux ajoutes par d'autres plugins
 const tableauxPlugins = obtenirContributions('comparaison-tableaux')
 
 const props = defineProps({ produits: { type: Array, required: true } })
@@ -36,7 +36,7 @@ const tableaux = computed(() => {
     },
     ...tableauxPlugins.value
       .map((t) => ({ titre: t.titre, lignes: t.lignes(props.produits), note: t.note }))
-      .filter((t) => t.lignes.length), // un plugin sans donnees n'ajoute pas de tableau vide
+      .filter((t) => t.lignes.length), 
   ]
   return liste.map((t) => ({
     ...t,

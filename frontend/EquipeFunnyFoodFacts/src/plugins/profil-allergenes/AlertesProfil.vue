@@ -4,7 +4,6 @@ import { useProfilStore } from './stores/profil'
 
 const props = defineProps({
   produit: { type: Object, default: null },
-  // compact = cartes de resultats : 2 alertes maximum, pas d'explication
   compact: { type: Boolean, default: false },
 })
 

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { EXTENSIONS, PLUGINS, routesDesPlugins } from './registre'
 
-// Ces tests verifient que chaque plugin respecte le « contrat » attendu par
-// la page Fonctionnalites, le routeur et les zones d'extension.
-// Si quelqu'un ajoute un plugin incomplet, un de ces tests echoue.
+// Ces tests verifient que chaque plugin respecte le contrat attendu par
+// la page Fonctionnalites Si quelqu'un ajoute un plugin incomplet, un de ces tests echoue.
 
 const TOUS = [...PLUGINS, ...EXTENSIONS]
 const ZONES_COMPOSANTS = ['actions-produit', 'badges-produit', 'fiche-produit']

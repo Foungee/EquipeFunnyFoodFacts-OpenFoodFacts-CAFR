@@ -11,8 +11,6 @@ export function garderDifferences(lignes) {
   return lignes.filter((ligne) => new Set(ligne.cellules.map((c) => c.texte)).size > 1)
 }
 
-/* - Informations générales -- */
-
 const LIBELLES_NOVA = {
   1: 'Non transformé ou peu transformé',
   2: 'Ingrédient culinaire',

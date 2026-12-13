@@ -1,6 +1,5 @@
 // Tableau « Compatibilite avec votre profil » ajoute au comparateur.
-// Retourne une liste vide si le profil n'a aucun critere : le comparateur
-// n'affiche alors pas ce tableau.
+// Retourne une liste vide si le profil n'a aucun critere ou si aucun produit n'a pu etre verifie.
 import { LIMITES, analyserProduit } from './analyse'
 
 function lireValeur(produit, cle) {

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
 
-// On remplace le vrai registre par deux faux plugins tres simples :
 // le test porte seulement sur le fonctionnement de la zone.
 vi.mock('./registre', () => {
   const Badge = defineComponent({

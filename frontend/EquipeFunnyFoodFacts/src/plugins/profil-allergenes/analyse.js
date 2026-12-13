@@ -1,10 +1,8 @@
 // Analyse d'un produit selon le profil de l'utilisateur.
 // Le backend ne fournit pas la liste des ingredients : on cherche des mots-cles
-// dans le nom du produit (et dans les ingredients s'ils existent un jour).
-// C'est donc une alerte « possible », jamais une garantie.
+// dans le nom du produit et dans les ingredients s'ils existent.
 import { normaliser } from '../../utils/texte'
 
-// Mots entiers recherches (sans accents, en minuscules). Le pluriel en s/x est accepte.
 export const ALLERGENES = [
   { nom: 'Gluten (blé)', mots: ['gluten', 'ble', 'wheat', 'orge', 'seigle', 'epeautre', 'barley', 'rye'] },
   { nom: 'Lait', mots: ['lait', 'laitier', 'milk', 'fromage', 'cheese', 'creme', 'cream', 'beurre', 'butter', 'yogourt', 'yogurt', 'yaourt', 'lactose', 'lactoserum', 'whey'] },
@@ -46,11 +44,6 @@ function lireNutriment(produit, cle) {
   return valeur === null || valeur === undefined || valeur === '' ? null : Number(valeur)
 }
 
-/**
- * Retourne { alertes: [...], verifie: bool }
- * - alertes : { type: 'allergene' | 'limite', texte, detail }
- * - verifie : au moins un critere du profil a pu etre verifie
- */
 export function analyserProduit(produit, profil) {
   const alertes = []
   let verifie = false

@@ -11,18 +11,15 @@ import { normaliser } from '../../utils/texte'
 const API_OFF = 'https://world.openfoodfacts.org/api/v2/product'
 const CHAMPS_OFF = 'product_name,product_name_fr,product_name_en,brands,quantity,image_front_small_url'
 
-// Mots trop communs pour aider la recherche
 const MOTS_VIDES = new Set([
   'the', 'and', 'with', 'for', 'les', 'des', 'aux', 'avec', 'pour', 'sans', 'une', 'par',
   'original', 'originale', 'classic', 'classique', 'pack', 'format', 'nouveau', 'new',
 ])
 
-/** Vrai pour un code EAN-8, UPC-A (12), EAN-13 ou GTIN-14. */
 export function estCodeBarres(code) {
   return /^\d{8,14}$/.test(String(code ?? ''))
 }
 
-/** Mots utiles d'un texte : sans accents, en minuscules, 3 lettres et plus. */
 export function motsCles(texte) {
   return normaliser(texte)
     .split(/[^a-z0-9]+/)
@@ -39,11 +36,9 @@ export async function chercherChezOpenFoodFacts(code, fetchFn = fetch) {
 
   const donnees = await reponse.json()
   const p = donnees?.product
-  // API v2 : status 1 = trouve, 0 = inconnu (la v3 repond « success » / « failure »)
   const trouve = donnees?.status === 1 || donnees?.status === 'success'
   if (!trouve || !p) return null
 
-  // Notre base est surtout en anglais : on prefere le nom anglais
   const nom = p.product_name_en || p.product_name || p.product_name_fr || ''
   if (!nom.trim()) return null
 
@@ -65,13 +60,11 @@ export function construireRecherches(info, maximum = 3) {
   const recherches = []
 
   for (let i = 0; i < mots.length - 1; i++) recherches.push(`${mots[i]} ${mots[i + 1]}`)
-  // les mots les plus longs sont souvent les plus distinctifs
   recherches.push(...[...mots].sort((a, b) => b.length - a.length))
 
   return [...new Set(recherches)].slice(0, maximum)
 }
 
-/** Ressemblance entre un produit de notre base et le produit scanne (0 = aucune). */
 export function ressemblance(produit, info) {
   const motsProduit = new Set(motsCles(`${produit.nom} ${produit.marque ?? ''}`))
   const motsNom = motsCles(info.nom)
@@ -84,7 +77,7 @@ export function ressemblance(produit, info) {
 
 /**
  * Cherche dans notre base les produits qui ressemblent au produit scanne.
- * rechercher(texte) doit retourner une liste de produits (injectee pour les tests).
+ * rechercher doit retourner une liste de produits (injectee pour les tests).
  */
 export async function trouverCorrespondances(info, rechercher, { nombre = 5 } = {}) {
   const trouves = new Map()
@@ -94,7 +87,7 @@ export async function trouverCorrespondances(info, rechercher, { nombre = 5 } = 
     for (const produit of resultats ?? []) {
       if (produit?.id != null && !trouves.has(produit.id)) trouves.set(produit.id, produit)
     }
-    if (trouves.size >= nombre * 2) break // assez de candidats, on evite des appels inutiles
+    if (trouves.size >= nombre * 2) break
   }
 
   return [...trouves.values()]

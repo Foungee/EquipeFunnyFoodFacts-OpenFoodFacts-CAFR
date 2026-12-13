@@ -23,13 +23,11 @@ import MenuOutils from './plugins/MenuOutils.vue'
           Données ouvertes
         </a>
 
-        <!-- Pages des plugins actifs (Comparateur, Favoris, Mon profil, Scanner...) -->
         <MenuOutils />
       </nav>
 
       <div class="droite">
         <RouterLink to="/plugins" class="bouton-fonctionnalites" title="Gérer les fonctionnalités">
-          <i class="bi bi-puzzle" aria-hidden="true"></i>
           <span>Fonctionnalités</span>
         </RouterLink>
         <span class="region">🇨🇦 Québec, Canada · FR</span>
