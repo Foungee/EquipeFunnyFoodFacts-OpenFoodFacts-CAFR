@@ -11,9 +11,10 @@
 //     - 'actions-produit'      : boutons sur les cartes et la fiche (ex. coeur)
 //     - 'badges-produit'       : petites etiquettes sous un produit (ex. alertes)
 //     - 'fiche-produit'        : sections en bas de la fiche (ex. alternatives)
-//     - 'comparaison-tableaux' : tableaux en plus dans le comparateur (ex. un profil)
+//     - 'comparaison-tableaux' : tableaux en plus dans le comparateur (ex. profil)
 import ComparaisonPlugin from './comparaison/index.js'
 import FavorisExtension from './favoris/index.js'
+import ProfilAllergenesExtension from './profil-allergenes/index.js'
 
 // Plugins integres : toujours installes, on peut seulement les activer / desactiver
 export const PLUGINS = [
@@ -22,6 +23,7 @@ export const PLUGINS = [
 
 // Extensions : il faut d'abord les installer, puis on peut les activer / desactiver
 export const EXTENSIONS = [
+  ProfilAllergenesExtension,
   FavorisExtension,
 ]
 
