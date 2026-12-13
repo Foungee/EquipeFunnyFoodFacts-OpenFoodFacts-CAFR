@@ -14,6 +14,7 @@
 //     - 'comparaison-tableaux' : tableaux en plus dans le comparateur (ex. profil)
 import ComparaisonPlugin from './comparaison/index.js'
 import FavorisExtension from './favoris/index.js'
+import ScannerExtension from './scanner/index.js'
 import ProfilAllergenesExtension from './profil-allergenes/index.js'
 import AlternativesExtension from './alternatives/index.js'
 
@@ -27,6 +28,7 @@ export const EXTENSIONS = [
   ProfilAllergenesExtension,
   AlternativesExtension,
   FavorisExtension,
+  ScannerExtension,
 ]
 
 /** Toutes les routes fournies par les plugins, avec l'id du plugin dans meta. */
