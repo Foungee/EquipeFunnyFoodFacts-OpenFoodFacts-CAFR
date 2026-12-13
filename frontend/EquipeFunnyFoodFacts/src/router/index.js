@@ -1,5 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
+import { routesDesPlugins } from '../plugins/registre'
+import { estFonctionnaliteDisponible } from '../plugins/gestionnaire'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -46,12 +48,8 @@ const router = createRouter({
       meta: { titre: () => 'Comparer des produits (recherche)' },
     },
 
-    {
-      path: '/comparer',
-      name: 'comparer',
-      component: () => import('../plugins/comparaison/ComparaisonView.vue'),
-      meta: { titre: () => 'Comparer des produits' },
-    },
+    // Pages fournies par les plugins (voir chaque plugins/<id>/index.js)
+    ...routesDesPlugins(),
     {
       path: '/plugins',
       name: 'plugins',
@@ -64,6 +62,15 @@ const router = createRouter({
       component: () => import('../views/NotFoundView.vue'),
     },
   ],
+})
+
+// Si on ouvre la page d'un plugin desactive ou non installe,
+// on renvoie vers la page de gestion avec un message.
+router.beforeEach((to) => {
+  const id = to.meta.fonctionnalite
+  if (id && !estFonctionnaliteDisponible(id)) {
+    return { name: 'plugins', query: { indisponible: id } }
+  }
 })
 
 export default router

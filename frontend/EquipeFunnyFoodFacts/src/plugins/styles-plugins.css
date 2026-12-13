@@ -1,0 +1,140 @@
+/* Styles communs aux pages des extensions (Favoris, Liste d'epicerie, Scanner) */
+
+.page-plugin {
+  width: min(100% - 40px, 1050px);
+  min-height: 65vh;
+  margin: 0 auto;
+  padding: 50px 0 80px;
+}
+
+.entete {
+  margin-bottom: 30px;
+}
+
+.surtitre {
+  color: #a15b32;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.entete h1 {
+  margin: 8px 0;
+  color: #38251b;
+  font-size: clamp(28px, 4vw, 38px);
+  font-weight: 700;
+}
+
+.entete p {
+  max-width: 650px;
+  margin: 0;
+  color: var(--texte-doux);
+  line-height: 1.6;
+}
+
+.vide {
+  padding: 44px 30px;
+  border: 1px dashed var(--bordure-forte);
+  border-radius: 18px;
+  background: var(--creme-clair);
+  color: var(--texte-doux);
+  text-align: center;
+}
+
+.vide > i {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--brun-clair);
+  font-size: 38px;
+}
+
+.vide h2 {
+  margin: 0 0 6px;
+  color: var(--brun);
+  font-size: 22px;
+}
+
+.vide p {
+  margin: 0 0 18px;
+}
+
+.barre-outils {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.compte {
+  margin: 0;
+  color: var(--brun);
+  font-weight: bold;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 16px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: 10px;
+  font: inherit;
+  font-weight: bold;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.bouton.petit {
+  padding: 7px 12px;
+  font-size: 14px;
+}
+
+.bouton.principal {
+  border-color: var(--brun);
+  background: var(--brun);
+  color: white;
+}
+
+.bouton.principal:hover {
+  background: var(--brun-clair);
+}
+
+.bouton.principal:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.bouton.secondaire {
+  background: white;
+  color: var(--brun-clair);
+}
+
+.bouton.secondaire:hover {
+  background: var(--creme);
+}
+
+.bouton.danger {
+  border-color: #e3b4ae;
+  background: white;
+  color: #a33c32;
+}
+
+.bouton.danger:hover {
+  background: #fdf0ee;
+}
+
+.bouton:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--brun-clair);
+  outline-offset: 2px;
+}

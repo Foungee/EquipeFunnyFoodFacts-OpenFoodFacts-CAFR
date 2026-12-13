@@ -1,13 +1,14 @@
-﻿<script setup>
+<script setup>
 import { computed, reactive } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useComparateurStore } from '../stores/comparateur'
-import {
-  garderDifferences,
-  lignesInformations,
-  lignesNutrition,
-} from '../utils/comparaison'
+import { garderDifferences, lignesInformations, lignesNutrition } from '../utils/comparaison'
 import '../../../assets/comparaison.css'
+import { obtenirContributions } from '../../gestionnaire'
+import ZoneExtensions from '../../ZoneExtensions.vue'
+
+// Tableaux ajoutes par d'autres plugins (ex. compatibilite avec le profil allergenes)
+const tableauxPlugins = obtenirContributions('comparaison-tableaux')
 
 const props = defineProps({ produits: { type: Array, required: true } })
 defineEmits(['retirer'])
@@ -33,6 +34,9 @@ const tableaux = computed(() => {
         + 'n’est pas automatiquement meilleure : cela dépend du nutriment, du produit et de vos besoins. '
         + 'Les valeurs absentes ne sont pas estimées.',
     },
+    ...tableauxPlugins.value
+      .map((t) => ({ titre: t.titre, lignes: t.lignes(props.produits), note: t.note }))
+      .filter((t) => t.lignes.length), // un plugin sans donnees n'ajoute pas de tableau vide
   ]
   return liste.map((t) => ({
     ...t,
@@ -43,6 +47,7 @@ const tableaux = computed(() => {
 
 <template>
   <div>
+    <!-- Cartes produits -->
     <section class="produits" aria-label="Produits comparés">
       <article v-for="produit in produits" :key="produit.id" class="carte-produit">
         <div class="image-produit">
@@ -67,20 +72,23 @@ const tableaux = computed(() => {
           >
             Nutri-Score {{ produit.nutriScore }}
           </span>
-          <span v-else class="badge-neutre">Nutri-Score non renseignÃ©</span>
+          <span v-else class="badge-neutre">Nutri-Score non renseigné</span>
 
           <span v-if="produit.nova" class="badge-nova">NOVA {{ produit.nova }}</span>
-          <span v-else class="badge-neutre">NOVA non renseignÃ©</span>
+          <span v-else class="badge-neutre">NOVA non renseigné</span>
         </div>
 
-        <router-link class="lien-fiche" :to="`/produit/${produit.id}`">Voir la fiche du produit â†’</router-link>
+        <ZoneExtensions zone="badges-produit" :produit="produit" compact class="badges-carte" />
+
+        <router-link class="lien-fiche" :to="`/produit/${produit.id}`">Voir la fiche du produit →</router-link>
 
         <button class="retirer" type="button" @click="$emit('retirer', produit.id)">
           Retirer de la comparaison
         </button>
       </article>
     </section>
-    
+
+    <!-- Tableaux : informations et nutriments -->
     <section v-for="tableau in tableaux" :key="tableau.titre" class="bloc-comparaison">
       <h2>{{ tableau.titre }}</h2>
 
@@ -107,7 +115,7 @@ const tableaux = computed(() => {
               >
                 <template v-if="cellule.texte">
                   {{ cellule.texte }}
-                  <span v-if="cellule.extremum" class="repere">Valeur extrême</span>
+                  <span v-if="cellule.extremum" class="repere">{{ cellule.repere || 'Valeur extrême' }}</span>
                 </template>
                 <span v-else class="non-renseigne">Non renseigné</span>
               </td>
@@ -119,8 +127,9 @@ const tableaux = computed(() => {
       <p v-if="tableau.note" class="note">{{ tableau.note }}</p>
     </section>
 
+    <!-- Allergènes -->
     <section class="bloc-comparaison">
-      <h2>Allergenes</h2>
+      <h2>Allergènes</h2>
       <div class="cartes-infos">
         <article v-for="produit in produits" :key="produit.id" class="carte-info">
           <h3>{{ produit.nom }}</h3>
@@ -138,7 +147,6 @@ const tableaux = computed(() => {
         Vérifiez toujours l’emballage, particulièrement en cas d’allergie.
       </p>
     </section>
-
   </div>
 </template>
 
@@ -235,6 +243,10 @@ const tableaux = computed(() => {
 .badge-neutre {
   background: #e8ddd3;
   color: var(--texte-doux);
+}
+
+.badges-carte {
+  margin: -4px 0 14px;
 }
 
 .lien-fiche {
@@ -336,7 +348,7 @@ td.extremum {
   line-height: 1.5;
 }
 
-/* ---------- AllergÃ¨nes, ingrÃ©dients, additifs ---------- */
+/* ---------- Allergènes, ingrédients, additifs ---------- */
 .cartes-infos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));

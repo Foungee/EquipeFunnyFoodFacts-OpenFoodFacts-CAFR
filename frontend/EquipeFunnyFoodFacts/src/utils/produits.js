@@ -77,6 +77,12 @@ export function convertirProduit(brut) {
     image: lire(brut, 'image', 'image_url') ?? '',
     details: lire(brut, 'details') ?? '',
     quantite: lire(brut, 'quantite', 'quantity') ?? '',
+    prix: Number.isFinite(Number(brut.prix)) && brut.prix !== null ? Number(brut.prix) : null,
+    // valeurs affichees dans les listes de resultats (pour 100 g ou 100 ml)
+    unite: brut.unite === 'ml' ? 'ml' : 'g',
+    sodium: brut.sodium ?? null,
+    calories: brut.calories ?? null,
+    proteines: brut.proteines ?? null,
     categorieCode: String(lire(brut, 'categorie', 'taxonomy') ?? '').trim().toUpperCase(),
     nutriScore: /^[A-E]$/.test(grade) ? grade : simulerIndicateurs(String(lire(brut, 'id', 'code'))).nutriScore,
     nova: Number.isInteger(nova) && nova >= 1 && nova <= 4 ? nova : simulerIndicateurs(String(lire(brut, 'id', 'code'))).nova,

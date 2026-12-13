@@ -1,6 +1,6 @@
 <script setup>
 import { RouterLink, RouterView } from 'vue-router'
-import { estPluginActif } from './plugins/gestionnaire'
+import MenuOutils from './plugins/MenuOutils.vue'
 </script>
 
 <template>
@@ -18,18 +18,22 @@ import { estPluginActif } from './plugins/gestionnaire'
         <a href="https://ca.openfoodfacts.org/contribute" target="_blank" rel="noopener noreferrer">
           Contribuer
         </a>
-          
-          <RouterLink to="/comparer">Comparateur</RouterLink>
+
         <a href="https://ca.openfoodfacts.org/data" target="_blank" rel="noopener noreferrer">
           Données ouvertes
         </a>
-        <RouterLink v-if="estPluginActif('comparaison')" to="/comparer">
-          plugin Comparaison
-        </RouterLink>
-        <RouterLink to="/plugins">Gérer les fonctionnalités</RouterLink>
+
+        <!-- Pages des plugins actifs (Comparateur, Favoris, Mon profil, Scanner...) -->
+        <MenuOutils />
       </nav>
 
-      <span class="region">🇨🇦 Québec, Canada · FR</span>
+      <div class="droite">
+        <RouterLink to="/plugins" class="bouton-fonctionnalites" title="Gérer les fonctionnalités">
+          <i class="bi bi-puzzle" aria-hidden="true"></i>
+          <span>Fonctionnalités</span>
+        </RouterLink>
+        <span class="region">🇨🇦 Québec, Canada · FR</span>
+      </div>
     </div>
   </header>
 
@@ -105,15 +109,55 @@ import { estPluginActif } from './plugins/gestionnaire'
 
 nav {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 18px;
+  gap: 6px 18px;
   white-space: nowrap;
 }
 
 nav a:hover,
 nav a:focus-visible {
   text-decoration: underline;
+}
+
+.droite {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.bouton-fonctionnalites {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border: 1px solid #e0c9ba;
+  border-radius: 30px;
+  background: white;
+  color: #713613;
+  font-size: 14px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.bouton-fonctionnalites:hover,
+.bouton-fonctionnalites.router-link-active {
+  border-color: #713613;
+  background: #fff0e2;
+  text-decoration: none;
+}
+
+/* Sur les ecrans moyens, on garde seulement l'icone */
+@media (max-width: 1100px) {
+  .bouton-fonctionnalites span {
+    display: none;
+  }
+
+  .bouton-fonctionnalites {
+    padding: 9px 11px;
+  }
 }
 
 .region {

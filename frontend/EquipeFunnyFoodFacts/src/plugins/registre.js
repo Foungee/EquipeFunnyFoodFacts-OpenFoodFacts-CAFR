@@ -1,29 +1,36 @@
+// Registre central : pour ajouter un plugin, on cree son dossier avec un index.js
+// et on l'ajoute dans une des deux listes ci-dessous. Rien d'autre a toucher.
+//
+// Ce qu'un index.js peut declarer :
+//   id, nom, resume, description, icone, couleur, categorie, auteur, version
+//   ajouts        : ce que le plugin ajoute (affiche sur la page Fonctionnalites)
+//   permissions   : ce qu'il utilise (camera, stockage local...)
+//   routes        : ses pages (ajoutees au routeur automatiquement)
+//   lien          : son lien dans le menu
+//   contributions : ce qu'il ajoute dans les zones d'extension des autres pages
+//     - 'actions-produit'      : boutons sur les cartes et la fiche (ex. coeur)
+//     - 'badges-produit'       : petites etiquettes sous un produit (ex. alertes)
+//     - 'fiche-produit'        : sections en bas de la fiche (ex. alternatives)
+//     - 'comparaison-tableaux' : tableaux en plus dans le comparateur (ex. un profil)
 import ComparaisonPlugin from './comparaison/index.js'
+import FavorisExtension from './favoris/index.js'
 
+// Plugins integres : toujours installes, on peut seulement les activer / desactiver
 export const PLUGINS = [
   ComparaisonPlugin,
 ]
 
+// Extensions : il faut d'abord les installer, puis on peut les activer / desactiver
 export const EXTENSIONS = [
-  {
-    id: 'favoris',
-    nom: 'Favoris',
-    description: 'Permet d’ajouter des produits aux favoris et de les retrouver facilement.',
-    icone: 'bi-heart',
-    version: '1.0.0',
-  },
-  {
-    id: 'liste-epicerie',
-    nom: 'Liste d’épicerie',
-    description: 'Permet de créer et de gérer une liste de produits à acheter.',
-    icone: 'bi-cart-check',
-    version: '1.0.0',
-  },
-  {
-    id: 'scanner',
-    nom: 'Scanner de codes-barres',
-    description: 'Permet de scanner les codes-barres des produits avec la caméra.',
-    icone: 'bi-upc-scan',
-    version: '1.0.0',
-  },
+  FavorisExtension,
 ]
+
+/** Toutes les routes fournies par les plugins, avec l'id du plugin dans meta. */
+export function routesDesPlugins() {
+  return [...PLUGINS, ...EXTENSIONS].flatMap((plugin) =>
+    (plugin.routes ?? []).map((route) => ({
+      ...route,
+      meta: { ...route.meta, fonctionnalite: plugin.id },
+    })),
+  )
+}

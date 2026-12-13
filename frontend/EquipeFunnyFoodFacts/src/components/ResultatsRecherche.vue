@@ -3,17 +3,16 @@ import { computed, reactive } from 'vue'
 import { storeToRefs } from 'pinia'
 import { MAX_COMPARAISON } from '../config'
 import { useRechercheStore } from '../stores/recherche'
-import { useFavorisStore } from '../plugins/favoris/stores/favoris'
-import { estExtensionInstallee, estExtensionActive } from '../plugins/gestionnaire'
 import { formaterNombre, nomCategorie } from '../utils/produits'
+import { estPluginActif } from '../plugins/gestionnaire'
+import ZoneExtensions from '../plugins/ZoneExtensions.vue'
+
 const store = useRechercheStore()
 const { resultats, chargement, erreur, requete, selection, selectionPleine } = storeToRefs(store)
 
-const favorisStore = useFavorisStore()
+// La case a cocher et la barre de comparaison n'apparaissent que si le plugin est actif
+const comparaisonActive = computed(() => estPluginActif('comparaison'))
 
-const favorisDisponible = computed(
-  () => estExtensionInstallee('favoris') && estExtensionActive('favoris'),
-)
 const imagesCassees = reactive({})
 const titre = computed(() => {
   if (chargement.value) return 'Recherche en cours…'
@@ -24,7 +23,7 @@ const titre = computed(() => {
 </script>
 
 <template>
-  <div class="recherche" :class="{ 'avec-barre': selection.length }">
+  <div class="recherche" :class="{ 'avec-barre': comparaisonActive && selection.length }">
     <section aria-labelledby="titre-resultats">
       <div class="resultats-header">
         <h2 id="titre-resultats">{{ titre }}</h2>
@@ -49,6 +48,7 @@ const titre = computed(() => {
           :class="['ligne', { cochee: selection.includes(produit.id) }]"
         >
           <input
+            v-if="comparaisonActive"
             type="checkbox"
             class="case"
             :checked="selection.includes(produit.id)"
@@ -86,6 +86,7 @@ const titre = computed(() => {
                 calories {{ formaterNombre(produit.calories) }} kcal · protéines
                 {{ formaterNombre(produit.proteines) }} g
               </p>
+              <ZoneExtensions zone="badges-produit" :produit="produit" compact />
             </div>
 
             <div class="indicateurs">
@@ -102,22 +103,7 @@ const titre = computed(() => {
             </div>
           </router-link>
 
-          <!-- Bouton Favoris -->
-          <button
-            v-if="favorisDisponible"
-            type="button"
-            class="bouton-favori"
-            :class="{ actif: favorisStore.estFavori(produit.id) }"
-            :aria-label="
-              favorisStore.estFavori(produit.id)
-                ? `Retirer ${produit.nom} des favoris`
-                : `Ajouter ${produit.nom} aux favoris`
-            "
-            :aria-pressed="favorisStore.estFavori(produit.id)"
-            @click="favorisStore.basculer(produit.id)"
-          >
-            {{ favorisStore.estFavori(produit.id) ? '♥' : '♡' }}
-          </button>
+          <ZoneExtensions zone="actions-produit" :produit="produit" />
         </li>
       </ul>
 
@@ -138,7 +124,7 @@ const titre = computed(() => {
     </section>
 
     <!-- Barre de comparaison -->
-    <div v-if="selection.length" class="barre-comparaison" role="status">
+    <div v-if="comparaisonActive && selection.length" class="barre-comparaison" role="status">
       <div class="barre-infos">
         <span>
           {{ selection.length }}
@@ -163,32 +149,6 @@ const titre = computed(() => {
 </template>
 
 <style scoped>
-.bouton-favori {
-  flex-shrink: 0;
-  width: 42px;
-  height: 42px;
-  border: 1px solid var(--bordure);
-  border-radius: 50%;
-  background: white;
-  color: var(--brun);
-  font-size: 24px;
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    color 0.2s,
-    transform 0.2s;
-}
-
-.bouton-favori:hover {
-  transform: scale(1.08);
-  background: var(--creme);
-}
-
-.bouton-favori.actif {
-  border-color: var(--orange);
-  background: var(--creme);
-  color: var(--orange);
-}
 .recherche.avec-barre {
   padding-bottom: 90px;
 }
