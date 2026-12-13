@@ -35,5 +35,8 @@ jobs:
       - name: Verifier le lint
         run: npm run lint
 
+      - name: Tests unitaires
+        run: npm run test:unit
+
       - name: Build de production
         run: npm run build
