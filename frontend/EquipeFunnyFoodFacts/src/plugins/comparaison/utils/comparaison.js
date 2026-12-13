@@ -41,10 +41,11 @@ const NUTRIMENTS = [
   { nom: 'Énergie', cles: ['calories', 'energy-kcal_100g'], unite: 'kcal', sens: null },
   { nom: 'Protéines', cles: ['proteines', 'proteins_100g'], unite: 'g', sens: 'haut' },
   { nom: 'Lipides', cles: ['lipides', 'fat_100g'], unite: 'g', sens: 'bas' },
-  { nom: 'Acides gras saturés', cles: ['saturated-fat_100g'], unite: 'g', sens: 'bas' },
+  { nom: 'Acides gras saturés', cles: ['satures', 'saturated-fat_100g'], unite: 'g', sens: 'bas' },
   { nom: 'Glucides', cles: ['glucides', 'carbohydrates_100g'], unite: 'g', sens: null },
   { nom: 'Sucres', cles: ['sucres', 'sugars_100g'], unite: 'g', sens: 'bas' },
-  { nom: 'Fibres', cles: ['fibres', 'fiber_100g'], unite: 'g', sens: 'haut' },
+  { nom: 'Fibres', cles: ['fibre', 'fibres', 'fiber_100g'], unite: 'g', sens: 'haut' },
+  { nom: 'Sodium', cles: ['sodium'], unite: 'mg', sens: 'bas' },
   { nom: 'Sel', cles: ['sel', 'salt_100g'], unite: 'g', sens: 'bas' },
 ]
 
