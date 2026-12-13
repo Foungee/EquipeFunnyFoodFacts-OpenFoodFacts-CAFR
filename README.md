@@ -1,130 +1,92 @@
-# EquipeFunnyFoodFacts – OpenFoodFacts CAFR
+<p align="center">
+  <img src="frontend/EquipeFunnyFoodFacts/public/off-logo-horizontal-light.svg" alt="Open Food Facts" width="360">
+</p>
 
-Application web de consultation de produits alimentaires canadiens.
+<h1 align="center">OpenFoodFacts CAFR</h1>
 
-- **Backend**: Node.js / Express, base de données MotherDuck (DuckDB)
-- **Frontend**: Vue 3 + Vite
-- **Déploiement local**: Docker et Docker Compose
+<p align="center">
+  Application web de consultation et de comparaison des produits alimentaires de la marque Compliments
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Vue-3-42b883?logo=vuedotjs&logoColor=white" alt="Vue 3">
+  <img src="https://img.shields.io/badge/Vite-8-646cff?logo=vite&logoColor=white" alt="Vite 8">
+  <img src="https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white" alt="Express 5">
+  <img src="https://img.shields.io/badge/MotherDuck-DuckDB-fff000?logo=duckdb&logoColor=black" alt="MotherDuck">
+  <img src="https://img.shields.io/badge/Docker-Compose-2496ed?logo=docker&logoColor=white" alt="Docker Compose">
+</p>
 
 ---
 
-## 1. Prérequis
+## Table des matières
 
-| Outil | Pourquoi |
+- [À propos](#à-propos)
+- [Fonctionnalités](#fonctionnalités)
+- [Architecture](#architecture)
+- [Démarrage rapide](#démarrage-rapide)
+- [Structure du dépôt](#structure-du-dépôt)
+- [Source des données](#source-des-données)
+- [Contexte académique](#contexte-académique)
+
+## À propos
+
+**OpenFoodFacts CAFR** permet de rechercher, d'analyser et de comparer les produits alimentaires de la marque canadienne **Compliments** à partir des données ouvertes d'[Open Food Facts](https://world.openfoodfacts.org/). L'application vise à aider le consommateur à faire des choix alimentaires éclairés grâce à une information nutritionnelle claire et accessible.
+
+## Fonctionnalités
+
+| Fonctionnalité | Description |
 |---|---|
-| [Git](https://git-scm.com/downloads) | Cloner le dépôt |
-| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | Construire et lancer les conteneurs |
-| Un token MotherDuck | Accès à la base de données (voir section 3) |
+| Recherche | Recherche de produits par nom et navigation par catégorie |
+| Fiche produit | Informations détaillées et tableau nutritionnel |
+| Comparaison | Comparaison côte à côte de plusieurs produits |
+| Recommandations | Suggestions de produits similaires ou plus sains |
+| Extensions | Modules activables : favoris, profil d'allergènes, scanner, alternatives |
 
-**Windows**: Docker Desktop utilise WSL 2. Laisse l'option cochée pendant l'installation et redémarre l'ordinateur si on te le demande. La **virtualisation** doit aussi être activée dans le BIOS/UEFI de l'ordinateur (voir « Problèmes courants »).
+## Architecture
 
-Vérifie ton installation (Docker Desktop doit être **démarré**) :
+| Couche | Technologie |
+|---|---|
+| Interface | Vue 3, Vite |
+| API | Node.js, Express |
+| Base de données | MotherDuck (DuckDB) |
+| Tests | Vitest |
+| Conteneurisation | Docker, Docker Compose |
+| Hébergement de l'API | Vercel |
 
-```bash
-docker --version
-docker compose version
-docker run hello-world
-```
+## Démarrage rapide
 
-Si `hello-world` affiche « Hello from Docker! », tu es prêt.
+**Prérequis**
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+- Un jeton d'accès MotherDuck (fourni par l'équipe sur demande)
 
----
+**Configuration**
 
-## 2. Installation
+Créez le fichier `backend/.env` à partir du modèle `backend/.env.example`, puis renseignez la variable `MOTHERDUCK_TOKEN`.
 
-```bash
-git clone https://github.com/Foungee/EquipeFunnyFoodFacts-OpenFoodFacts-CAFR.git
-cd EquipeFunnyFoodFacts-OpenFoodFacts-CAFR
-```
-
----
-
-## 3. Configuration (obligatoire)
-
-Le fichier `backend/.env` contient des secrets. Il n'est **pas** dans le dépôt, tu dois donc le créer toi-même.
-
-1. Copie le modèle :
-
-   ```bash
-   # Windows (PowerShell)
-   Copy-Item backend/.env.example backend/.env
-
-   # macOS / Linux
-   cp backend/.env.example backend/.env
-   ```
-
-2. Ouvre `backend/.env` et remplis la valeur :
-
-   ```
-   MOTHERDUCK_TOKEN=ton_token_ici
-   ```
-
-   - Pas d'espaces autour du `=`.
-   - Pas de guillemets autour de la valeur.
-   - Pas de ligne vide ou de texte supplémentaire.
-
-3. **Où obtenir le token ?** Contacter EFFF si jamais tu as l'autorisation
-
----
-
-## 4. Lancer le projet
-
-Depuis la **racine du dépôt** (là où se trouve `docker-compose.yml`) :
+**Lancement**
 
 ```bash
 docker compose up --build
 ```
 
-Au premier lancement, la construction des images prend quelques minutes. Les logs du backend et du frontend s'affichent dans le même terminal.
-
 | Service | Adresse |
 |---|---|
-| Frontend (site Vue) | http://localhost:5173 |
-| Backend (API) | http://localhost:3000 |
+| Application web | http://localhost:5173 |
+| API | http://localhost:3000 |
 
-Le backend affiche « Server running on port 3000 » quand il est prêt, et `http://localhost:3000` répond « Bienvenue sur mon API ».
-
-### Arrêter le projet
-
-`Ctrl+C` dans le terminal, puis :
-
-```bash
-docker compose down
-```
-
-### Après avoir modifié du code
-
-Relance avec `docker compose up --build` pour reconstruire les images.
-
----
-
-## 5. Structure du projet
+## Structure du dépôt
 
 ```
 .
-├── docker-compose.yml
-├── backend/
-│   ├── Dockerfile
-│   ├── .dockerignore
-│   ├── .env.example
-│   ├── app.mjs
-│   ├── controllers/
-│   └── routes/
-└── frontend/
-    └── EquipeFunnyFoodFacts/
-        ├── Dockerfile
-        ├── .dockerignore
-        └── src/
+├── backend/                       API Express : routes, contrôleurs, services et tests
+├── frontend/EquipeFunnyFoodFacts/ Application Vue : vues, composants et extensions
+└── docker-compose.yml             Orchestration des services
 ```
 
----
+## Source des données
 
-## 6. Commandes utiles
+Les données proviennent d'[Open Food Facts](https://world.openfoodfacts.org/), une base de données libre et collaborative sur les produits alimentaires, distribuée sous licence [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/). Le nom et le logo Open Food Facts sont la propriété d'Open Food Facts.
 
-| Commande | Effet |
-|---|---|
-| `docker compose up --build` | Construit et lance tout |
-| `docker compose up -d` | Lance en arrière-plan |
-| `docker compose logs -f backend` | Suit les logs du backend |
-| `docker compose down` | Arrête et supprime les conteneurs |
-| `docker ps` | Liste les conteneurs en cours |
+## Contexte académique
+
+Ce projet a été réalisé par l'équipe **Funny Food Facts** dans le cadre du cours **Projet intégrateur**.
