@@ -1,5 +1,6 @@
 import { defineAsyncComponent } from 'vue'
 import { lignesProfil } from './lignesComparaison'
+import { choisirSelonProfil, decrireProfil } from './recommandations'
 import { useProfilStore } from './stores/profil'
 
 // Extension installable : profil allergenes et limites nutritionnelles.
@@ -21,6 +22,7 @@ export default {
     'Une page Mon profil',
     'Des alertes sur chaque produit',
     'Un tableau « Compatibilité avec votre profil » dans le comparateur',
+    'Des recommandations choisies selon votre profil sur la page d’accueil',
     'Le filtrage des alternatives proposées (si l’extension est active)',
   ],
   permissions: [{ icone: 'bi-hdd', texte: 'Stockage local du navigateur (votre profil reste sur cet appareil)' }],
@@ -44,6 +46,28 @@ export default {
           return lignesProfil(produits, { allergenes: profil.allergenes, limites: profil.limites })
         },
         note: 'Les allergènes sont repérés dans le nom du produit. Vérifiez toujours l’emballage.',
+      },
+    ],
+    // Strategie utilisee par les recommandations de la page d'accueil
+    recommandations: [
+      {
+        // seulement si le profil contient au moins un critere
+        estActive: () => !useProfilStore().estVide,
+        titre: 'Choisis pour votre profil',
+        description: () => {
+          const profil = useProfilStore()
+          return `Selon vos critères : ${decrireProfil({ allergenes: profil.allergenes, limites: profil.limites })}.`
+        },
+        // les nutriments sont necessaires pour verifier les limites
+        chemins: (categorie) => ['g', 'ml'].map((unite) => {
+          const parametres = new URLSearchParams({ unite, limit: '200' })
+          if (categorie) parametres.set('categorie', categorie)
+          return `/produits?${parametres}`
+        }),
+        choisir: (produits, nombre) => {
+          const profil = useProfilStore()
+          return choisirSelonProfil(produits, { allergenes: profil.allergenes, limites: profil.limites }, { nombre })
+        },
       },
     ],
   },

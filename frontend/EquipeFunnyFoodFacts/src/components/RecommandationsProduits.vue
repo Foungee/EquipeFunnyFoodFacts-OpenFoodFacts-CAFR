@@ -1,16 +1,62 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { API_URL } from '../config'
 import { useRecommendStore } from '../stores/recommend'
+import { obtenirContributions } from '../plugins/gestionnaire'
+import { convertirProduit } from '../utils/produits'
+import ZoneExtensions from '../plugins/ZoneExtensions.vue'
 
 const recommandation = useRecommendStore()
 const produits = ref([])
 const chargement = ref(false)
 const erreur = ref('')
 
+// Une extension peut fournir sa propre facon de choisir (ex. Profil allergenes).
+// Sans extension active, on garde le choix aleatoire dans la categorie preferee.
+const strategies = obtenirContributions('recommandations')
+const strategie = computed(() => strategies.value.find((s) => s.estActive()) ?? null)
+
+const visible = computed(() => Boolean(strategie.value || recommandation.categoriePreferee))
+const titre = computed(() => strategie.value?.titre ?? 'À découvrir pour vous')
+const sousTitre = computed(() =>
+  strategie.value ? strategie.value.description() : 'Des produits de votre catégorie la plus consultée.',
+)
+
+async function chargerSelonStrategie(choix) {
+  const chemins = choix.chemins(recommandation.categoriePreferee)
+  const listes = await Promise.all(
+    chemins.map(async (chemin) => {
+      const reponse = await fetch(`${API_URL.replace(/\/$/, '')}${chemin}`, {
+        signal: AbortSignal.timeout(20000),
+      })
+      if (!reponse.ok) throw new Error('Chargement des recommandations impossible')
+      const donnees = await reponse.json()
+      if (!Array.isArray(donnees)) throw new Error('Réponse du serveur invalide')
+      return donnees
+    }),
+  )
+
+  const valides = listes.flat().filter((produit) => produit && produit.id != null).map(convertirProduit)
+  return choix.choisir(valides, 4)
+}
+
 async function chargerProduits() {
   const categorie = recommandation.categoriePreferee
+  const choix = strategie.value
+
+  if (choix) {
+    chargement.value = true
+    erreur.value = ''
+    try {
+      produits.value = await chargerSelonStrategie(choix)
+    } catch {
+      erreur.value = 'Les recommandations sont temporairement indisponibles.'
+    } finally {
+      chargement.value = false
+    }
+    return
+  }
 
   if (!categorie) return
 
@@ -52,16 +98,19 @@ function melanger(tableau) {
 }
 
 onMounted(chargerProduits)
+
+// Si on installe, desinstalle ou vide le profil, les recommandations changent
+watch(strategie, chargerProduits)
 </script>
 
 <template>
   <section
-    v-if="recommandation.categoriePreferee"
+    v-if="visible"
     class="recommandations container"
     aria-labelledby="titre-recommandations"
   >
-    <h2 id="titre-recommandations">À découvrir pour vous</h2>
-    <p>Des produits de votre catégorie la plus consultée.</p>
+    <h2 id="titre-recommandations">{{ titre }}</h2>
+    <p class="sous-titre">{{ sousTitre }}</p>
 
     <p v-if="chargement" role="status">Chargement des recommandations…</p>
 
@@ -70,7 +119,9 @@ onMounted(chargerProduits)
       <button type="button" @click="chargerProduits">Réessayer</button>
     </div>
 
-    <p v-else-if="!produits.length">Aucun produit disponible dans cette catégorie.</p>
+    <p v-else-if="!produits.length">
+      {{ strategie ? 'Aucun produit ne correspond à votre profil pour le moment.' : 'Aucun produit disponible dans cette catégorie.' }}
+    </p>
 
     <div v-else class="row g-4">
       <article v-for="produit in produits" :key="produit.id" class="col-12 col-sm-6 col-lg-3">
@@ -90,6 +141,9 @@ onMounted(chargerProduits)
           <p v-if="produit.marque" class="marque">{{ produit.marque }}</p>
           <h3>{{ produit.nom || 'Nom non renseigné' }}</h3>
 
+          <!-- Badges des extensions (ex. « Aucune alerte pour votre profil ») -->
+          <ZoneExtensions zone="badges-produit" :produit="produit" compact class="badges" />
+
           <RouterLink :to="`/produit/${produit.id}`"> Voir la fiche </RouterLink>
         </div>
       </article>
@@ -101,6 +155,10 @@ onMounted(chargerProduits)
 .recommandations {
   padding-top: 40px;
   padding-bottom: 24px;
+}
+
+.badges {
+  margin-bottom: 14px;
 }
 
 .carte-recommandation {

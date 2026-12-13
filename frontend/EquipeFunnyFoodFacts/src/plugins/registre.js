@@ -12,6 +12,7 @@
 //     - 'badges-produit'       : petites etiquettes sous un produit (ex. alertes)
 //     - 'fiche-produit'        : sections en bas de la fiche (ex. alternatives)
 //     - 'comparaison-tableaux' : tableaux en plus dans le comparateur (ex. profil)
+//     - 'recommandations'      : facon de choisir les recommandations de l'accueil (ex. profil)
 import ComparaisonPlugin from './comparaison/index.js'
 import FavorisExtension from './favoris/index.js'
 import ScannerExtension from './scanner/index.js'
