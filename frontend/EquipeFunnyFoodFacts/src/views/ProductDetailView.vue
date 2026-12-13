@@ -18,10 +18,14 @@
 
       <div class="produit-info">
         <p class="marque-format">
-          {{ produit.marque }} &middot; {{ produit.categorie || 'Catégorie non précisée' }}
+          {{ produit.marque }} &middot; {{ nomCategorie(produit.categorie) || produit.categorie || 'Catégorie non précisée' }}
         </p>
         <h1 class="produit-nom">{{ produit.nom }}</h1>
-        <p class="code-barre">{{ produit.prix ? `${produit.prix.toFixed(2)} $` : 'Prix non disponible' }}</p>
+        <p class="code-barre">{{ Number(produit.prix) > 0 ? `${Number(produit.prix).toFixed(2)} $` : 'Prix non disponible' }}</p>
+
+        <!-- Zones ou les plugins actifs ajoutent leurs elements -->
+        <ZoneExtensions zone="badges-produit" :produit="produitConverti" class="badges-extensions" />
+        <ZoneExtensions zone="actions-produit" :produit="produitConverti" variante="large" class="actions-extensions" />
 
         <div class="indicateurs">
           <div class="indicateur">
@@ -36,13 +40,17 @@
       </div>
       </div>
     </div>
+
+    <ZoneExtensions v-if="produitConverti" zone="fiche-produit" :produit="produitConverti" class="sections-extensions" />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import TableauNutrition from '../components/TableauNutrition.vue'
+import ZoneExtensions from '../plugins/ZoneExtensions.vue'
+import { convertirProduit, nomCategorie } from '../utils/produits'
 import { API_URL } from '../config'
 import { useRecommendStore } from '../stores/recommend'
 
@@ -52,6 +60,11 @@ const produit = ref(null)
 const chargement = ref(true)
 const erreur = ref('')
 const recommandation = useRecommendStore()
+
+// Format commun a tous les plugins (id, categorieCode, nutriments, prix...)
+const produitConverti = computed(() =>
+  produit.value ? convertirProduit({ id: route.params.id, ...produit.value }) : null,
+)
 
 
 const textesStatut = {
@@ -65,9 +78,13 @@ function texteNutriScore(statut) {
 }
 
 
-onMounted(async () => {
+// Recharge quand l'id change (ex. clic sur une alternative : meme page, autre produit)
+async function chargerProduit(id) {
+  chargement.value = true
+  erreur.value = ''
+  produit.value = null
   try {
-    const reponse = await fetch(`${API_URL.replace(/\/$/, '')}/produits/${route.params.id}`)
+    const reponse = await fetch(`${API_URL.replace(/\/$/, '')}/produits/${encodeURIComponent(id)}`)
     if (!reponse.ok) {
       erreur.value = 'Produit introuvable.'
       return
@@ -79,10 +96,24 @@ onMounted(async () => {
   } finally {
     chargement.value = false
   }
-})
+}
+
+watch(() => route.params.id, (id) => id && chargerProduit(id), { immediate: true })
 </script>
 
 <style scoped>
+.badges-extensions {
+  margin: 2px 0 12px;
+}
+
+.actions-extensions {
+  margin: 4px 0 22px;
+}
+
+.sections-extensions {
+  margin-top: 40px;
+}
+
 .produit-page {
   max-width: 1160px;
   margin: 0 auto;

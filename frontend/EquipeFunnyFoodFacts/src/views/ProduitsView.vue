@@ -6,10 +6,15 @@ import { API_URL, MAX_COMPARAISON } from '../config'
 import { CATEGORIES, compter, nomCategorie, simulerIndicateurs, formaterNombre } from '../utils/produits'
 import { useRechercheStore } from '../stores/recherche'
 import { useRoute } from 'vue-router'
+import { estPluginActif } from '../plugins/gestionnaire'
+import ZoneExtensions from '../plugins/ZoneExtensions.vue'
 
 const rechercheStore = useRechercheStore()
 const { selection, selectionPleine } = storeToRefs(rechercheStore)
 const route = useRoute()
+
+// La comparaison est un plugin : on cache la case et la barre s'il est desactive
+const comparaisonActive = computed(() => estPluginActif('comparaison'))
 
 const produits = ref([])
 const recherche = ref('')
@@ -49,6 +54,7 @@ function normaliserProduits(liste) {
       sodium: produit.sodium ?? null,
       calories: produit.calories ?? null,
       proteines: produit.proteines ?? null,
+      prix: produit.prix ?? null,
     }))
 }
 
@@ -190,7 +196,7 @@ watch(
     <section
       class="container py-5"
       aria-labelledby="titre-liste-produits"
-      :class="{ 'avec-barre': selection.length }"
+      :class="{ 'avec-barre': comparaisonActive && selection.length }"
     >
       <button
         type="button"
@@ -358,6 +364,7 @@ watch(
               :class="['ligne', { cochee: selection.includes(produit.id) }]"
             >
               <input
+                v-if="comparaisonActive"
                 type="checkbox"
                 class="case"
                 :checked="selection.includes(produit.id)"
@@ -396,6 +403,7 @@ watch(
                     calories {{ formaterNombre(produit.calories) }} kcal · protéines
                     {{ formaterNombre(produit.proteines) }} g
                   </p>
+                  <ZoneExtensions zone="badges-produit" :produit="produit" compact />
                 </div>
 
                 <div class="indicateurs">
@@ -411,6 +419,8 @@ watch(
                   </div>
                 </div>
               </router-link>
+
+              <ZoneExtensions zone="actions-produit" :produit="produit" />
             </li>
           </ul>
         </div>
@@ -418,7 +428,7 @@ watch(
     </section>
 
     <!-- Barre de comparaison -->
-    <div v-if="selection.length" class="barre-comparaison" role="status">
+    <div v-if="comparaisonActive && selection.length" class="barre-comparaison" role="status">
       <div class="barre-infos">
         <span>
           {{ selection.length }}
