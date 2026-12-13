@@ -15,6 +15,7 @@
 import ComparaisonPlugin from './comparaison/index.js'
 import FavorisExtension from './favoris/index.js'
 import ProfilAllergenesExtension from './profil-allergenes/index.js'
+import AlternativesExtension from './alternatives/index.js'
 
 // Plugins integres : toujours installes, on peut seulement les activer / desactiver
 export const PLUGINS = [
@@ -24,6 +25,7 @@ export const PLUGINS = [
 // Extensions : il faut d'abord les installer, puis on peut les activer / desactiver
 export const EXTENSIONS = [
   ProfilAllergenesExtension,
+  AlternativesExtension,
   FavorisExtension,
 ]
 
