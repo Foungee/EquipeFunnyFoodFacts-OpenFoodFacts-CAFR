@@ -39,8 +39,8 @@ import MenuOutils from './plugins/MenuOutils.vue'
   <footer class="site-footer">
     <div class="footer-content">
       <p>Projet étudiant utilisant les données d’Open Food Facts.</p>
-      <a href="../public/documentations/Guide_utilisateur_Open_Food_Facts.pdf" target="_blank">Documentation utilisateur</a>
-      <a href="../public/documentations/Guide_développeur_Open_Food_Facts.pdf" target="_blank">Documentation développeur</a>
+      <a href="/documentations/Guide_utilisateur_Open_Food_Facts.pdf" target="_blank">Documentation utilisateur</a>
+      <a href="/documentations/Guide_développeur_Open_Food_Facts.pdf" target="_blank">Documentation développeur</a>
       <a href="https://ca.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">
         Découvrir Open Food Facts =>
       </a>
