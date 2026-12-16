@@ -30,7 +30,7 @@
         <div class="indicateurs">
           <div class="indicateur">
             <p class="indicateur-titre">Nutri-Score</p>
-            <p class="indicateur-texte">{{ texteNutriScore(produit.nutriScore) }}</p>
+            <p class="indicateur-texte">{{ produitConverti?.nutriScore || '?' }}</p>
           </div>
         </div>
 
@@ -67,15 +67,6 @@ const produitConverti = computed(() =>
 )
 
 
-const textesStatut = {
-  NOT_ELIGIBLE: 'Non calculable',
-  FVL_NOT_AVAILABLE: 'Données incomplètes',
-}
-
-function texteNutriScore(statut) {
-  if (!statut) return 'Non disponible'
-  return textesStatut[statut] || statut
-}
 
 
 // Recharge quand l'id change (ex. clic sur une alternative : meme page, autre produit)
